@@ -1,60 +1,62 @@
 import 'package:flutter/material.dart';
 
 class ColorHelper {
-  // Türlere göre ana renkler
-  static Color taskColor = Colors.blue;
-  static Color habitColor = Colors.green;
-  static Color goalColor = Colors.orange;
+  // Türlere göre ANA RENKLER (sadece ikon ve çizgiler için)
+  static const Color taskColor = Color(0xFF2196F3);  // Mavi
+  static const Color habitColor = Color(0xFF4CAF50); // Yeşil
+  static const Color goalColor = Color(0xFFFF9800);  // Turuncu
 
-  // Önem seviyesine göre renk yoğunluğu (1-5)
-  static Color getPriorityColor(int priority, String type) {
-    final baseColor = _getBaseColor(type);
-    final opacity = _getOpacity(priority);
-    return baseColor.withOpacity(opacity);
+  // Kart arka planı (her zaman beyaz)
+  static const Color cardBackgroundColor = Colors.white;
+
+  // Tamamlanmış görev yazı rengi
+  static Color getCompletedTextColor() {
+    return Colors.grey[400]!;
   }
 
-  static Color getPriorityCardColor(int priority, String type) {
-    final baseColor = _getBaseColor(type);
-    final opacity = _getCardOpacity(priority);
-    return baseColor.withOpacity(opacity);
-  }
+  // Normal yazı rengi
+  static const Color primaryTextColor = Colors.black87;
 
-  static Color _getBaseColor(String type) {
+  // Alt yazı rengi (tarih, saat vb.)
+  static const Color subtitleColor = Colors.grey;
+
+  // Tür ikonu
+  static IconData getTypeIcon(String type) {
     switch (type) {
       case 'Görev':
-        return Colors.blue;
+        return Icons.check_circle_outline;
       case 'Alışkanlık':
-        return Colors.green;
+        return Icons.autorenew;
       case 'Hedef':
-        return Colors.orange;
+        return Icons.flag_outlined;
+      default:
+        return Icons.task_outlined;
+    }
+  }
+
+  // Tür rengi (çizgi ve ikon için)
+  static Color getTypeColor(String type) {
+    switch (type) {
+      case 'Görev':
+        return taskColor;
+      case 'Alışkanlık':
+        return habitColor;
+      case 'Hedef':
+        return goalColor;
       default:
         return Colors.grey;
     }
   }
 
-  static double _getOpacity(int priority) {
-    switch (priority) {
-      case 1: return 0.2;
-      case 2: return 0.35;
-      case 3: return 0.5;
-      case 4: return 0.7;
-      case 5: return 0.9;
-      default: return 0.5;
+  // Önem seviyesine göre yıldız rengi
+  static Color getStarColor(int priority, int starIndex) {
+    if (starIndex <= priority) {
+      return Colors.amber; // Seçili yıldızlar altın sarısı
     }
+    return Colors.grey[300]!; // Seçili olmayanlar açık gri
   }
 
-  static double _getCardOpacity(int priority) {
-    switch (priority) {
-      case 1: return 0.05;
-      case 2: return 0.1;
-      case 3: return 0.15;
-      case 4: return 0.2;
-      case 5: return 0.25;
-      default: return 0.1;
-    }
-  }
-
-  // Renk metni
+  // Önem seviyesi metni
   static String getPriorityText(int priority) {
     switch (priority) {
       case 1: return 'Çok Düşük';

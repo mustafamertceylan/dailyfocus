@@ -1,16 +1,18 @@
+import 'package:flutter/material.dart';
+
 class TaskModel {
   String id;
   String title;
   String description;
-  String type; // 'Görev', 'Alışkanlık', 'Hedef'
-  int priority; // 1-5
+  String type;
+  int priority;
   bool isCompleted;
   bool isMandatory;
   DateTime createdAt;
-  DateTime? deadline; // Bitiş tarihi
-  String? timeRange; // Saat aralığı (örn: "14:00-15:00")
-  int? weeklyTarget; // Haftada kaç kez (Alışkanlık için)
-  List<int>? weeklyDays; // Hangi günler (1=Pazartesi...7=Pazar)
+  DateTime? deadline;
+  String? timeRange;
+  int? weeklyTarget;
+  Map<int, bool>? weeklyProgress;
 
   TaskModel({
     required this.id,
@@ -24,7 +26,7 @@ class TaskModel {
     this.deadline,
     this.timeRange,
     this.weeklyTarget,
-    this.weeklyDays,
+    this.weeklyProgress,
   });
 
   Map<String, dynamic> toMap() {
@@ -37,14 +39,30 @@ class TaskModel {
       'isCompleted': isCompleted ? 1 : 0,
       'isMandatory': isMandatory ? 1 : 0,
       'createdAt': createdAt.toIso8601String(),
-      'deadline': deadline?.toIso8601String(),
+      'deadline': deadline != null
+          ? '${deadline!.year}-${deadline!.month.toString().padLeft(2, '0')}-${deadline!.day.toString().padLeft(2, '0')}'
+          : null,
       'timeRange': timeRange,
       'weeklyTarget': weeklyTarget,
-      'weeklyDays': weeklyDays?.join(','),
+      'weeklyProgress': weeklyProgress != null
+          ? weeklyProgress!.entries.map((e) => '${e.key}:${e.value}').join(',')
+          : null,
     };
   }
 
   factory TaskModel.fromMap(Map<String, dynamic> map) {
+    Map<int, bool>? weeklyProgress;
+    if (map['weeklyProgress'] != null && map['weeklyProgress'].toString().isNotEmpty) {
+      weeklyProgress = {};
+      final parts = map['weeklyProgress'].toString().split(',');
+      for (var part in parts) {
+        final kv = part.split(':');
+        if (kv.length == 2) {
+          weeklyProgress![int.parse(kv[0])] = kv[1] == 'true';
+        }
+      }
+    }
+
     return TaskModel(
       id: map['id'],
       title: map['title'],
@@ -57,7 +75,18 @@ class TaskModel {
       deadline: map['deadline'] != null ? DateTime.parse(map['deadline']) : null,
       timeRange: map['timeRange'],
       weeklyTarget: map['weeklyTarget'],
-      weeklyDays: map['weeklyDays'] != null ? map['weeklyDays'].split(',').map(int.parse).toList() : null,
+      weeklyProgress: weeklyProgress,
     );
+  }
+
+  double get weeklyCompletionRate {
+    if (weeklyProgress == null || weeklyTarget == null || weeklyTarget == 0) return 0;
+    int completedCount = weeklyProgress!.values.where((v) => v == true).length;
+    return completedCount / weeklyTarget!;
+  }
+
+  int get weeklyCompletedCount {
+    if (weeklyProgress == null) return 0;
+    return weeklyProgress!.values.where((v) => v == true).length;
   }
 }

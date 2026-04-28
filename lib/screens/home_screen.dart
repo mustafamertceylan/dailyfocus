@@ -4,6 +4,7 @@ import '../widgets/quick_add_dialog.dart';
 import '../utils/date_helper.dart';
 import '../utils/color_helper.dart';
 import '../models/task_model.dart';
+import '../database/database_helper.dart';
 
 class HomeScreen extends StatefulWidget {
   @override
@@ -12,48 +13,81 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   List<TaskModel> tasks = [];
+  final DatabaseHelper _dbHelper = DatabaseHelper();
 
   int get totalTasks => tasks.length;
   int get completedTasks => tasks.where((t) => t.isCompleted == true).length;
   int get remainingTasks => totalTasks - completedTasks;
 
-  void _addTask(String title) {
+  @override
+  void initState() {
+    super.initState();
+    _loadTodayTasks();
+  }
+
+  // Bugünün görevlerini veritabanından yükle
+  Future<void> _loadTodayTasks() async {
+    final todayTasks = await _dbHelper.getTodayTasks();
     setState(() {
-      final newTask = TaskModel(
-        id: DateTime.now().millisecondsSinceEpoch.toString(),
-        title: title,
-        description: '',
-        type: 'Görev',
-        priority: 3,
-        isMandatory: false,
-        createdAt: DateTime.now(),
-      );
-      tasks.add(newTask);
+      tasks = todayTasks;
     });
   }
 
-  void _addDetailTask(TaskModel task) {
-    setState(() {
-      tasks.add(task);
-    });
+  // Hızlı görev ekleme (sadece başlık)
+  void _addTask(String title) async {
+    final now = DateTime.now();
+    final newTask = TaskModel(
+      id: DateTime.now().millisecondsSinceEpoch.toString(),
+      title: title,
+      description: '',
+      type: 'Görev',
+      priority: 3,
+      isMandatory: false,
+      createdAt: now,
+      deadline: now, // Bugünün tarihi
+    );
+
+    await _dbHelper.insertTask(newTask);
+    await _loadTodayTasks(); // Listeyi yenile
   }
 
-  void _toggleTaskCompletion(int index, bool? value) {
-    setState(() {
-      tasks[index].isCompleted = value ?? false;
-    });
+  // Detaylı görev ekleme
+  void _addDetailTask(TaskModel task) async {
+    await _dbHelper.insertTask(task);
+    await _loadTodayTasks(); // Listeyi yenile
   }
 
-  void _deleteTask(int index) {
-    setState(() {
-      tasks.removeAt(index);
-    });
+  // Görev tamamlama durumunu değiştir
+  void _toggleTaskCompletion(int index, bool? value) async {
+    final task = tasks[index];
+    task.isCompleted = value ?? false;
+
+    await _dbHelper.updateTask(task);
+    await _loadTodayTasks(); // Listeyi yenile
   }
 
-  void _clearCompletedTasks() {
-    setState(() {
-      tasks.removeWhere((task) => task.isCompleted == true);
-    });
+  // Görev sil
+  void _deleteTask(int index) async {
+    final task = tasks[index];
+    await _dbHelper.deleteTask(task.id);
+    await _loadTodayTasks(); // Listeyi yenile
+  }
+
+  // Tamamlanan görevleri temizle
+  void _clearCompletedTasks() async {
+    final completedTasks = tasks.where((t) => t.isCompleted == true).toList();
+    for (var task in completedTasks) {
+      await _dbHelper.deleteTask(task.id);
+    }
+    await _loadTodayTasks(); // Listeyi yenile
+  }
+
+  String _formatDate(DateTime date) {
+    final months = [
+      'Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz',
+      'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'
+    ];
+    return '${date.day} ${months[date.month - 1]} ${date.year}';
   }
 
   @override
@@ -84,9 +118,9 @@ class _HomeScreenState extends State<HomeScreen> {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceEvenly,
               children: [
-                StatCard(title: 'Toplam', value: totalTasks.toString(), color: Colors.blue),
-                StatCard(title: 'Tamamlanan', value: completedTasks.toString(), color: Colors.green),
-                StatCard(title: 'Kalan', value: remainingTasks.toString(), color: Colors.orange),
+                StatCard(title: 'Toplam', value: totalTasks.toString(), color: ColorHelper.taskColor),
+                StatCard(title: 'Tamamlanan', value: completedTasks.toString(), color: ColorHelper.habitColor),
+                StatCard(title: 'Kalan', value: remainingTasks.toString(), color: ColorHelper.goalColor),
               ],
             ),
             const SizedBox(height: 24),
@@ -123,49 +157,205 @@ class _HomeScreenState extends State<HomeScreen> {
                       _deleteTask(index);
                     },
                     child: Card(
-                      margin: const EdgeInsets.symmetric(vertical: 4),
-                      color: ColorHelper.getPriorityCardColor(task.priority, task.type),
-                      child: CheckboxListTile(
-                        title: Text(
-                          task.title,
-                          style: TextStyle(
-                            decoration: task.isCompleted ? TextDecoration.lineThrough : null,
-                            fontWeight: task.isMandatory ? FontWeight.bold : FontWeight.normal,
-                            color: task.priority == 5 ? Colors.white : null,
+                      margin: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
+                      elevation: 0,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        side: BorderSide(color: Colors.grey[200]!, width: 1),
+                      ),
+                      color: Colors.white,
+                      child: Row(
+                        children: [
+                          // Sol taraftaki renkli çizgi (türü belirtir)
+                          Container(
+                            width: 5,
+                            decoration: BoxDecoration(
+                              color: ColorHelper.getTypeColor(task.type),
+                              borderRadius: const BorderRadius.only(
+                                topLeft: Radius.circular(12),
+                                bottomLeft: Radius.circular(12),
+                              ),
+                            ),
                           ),
-                        ),
-                        subtitle: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            if (task.description.isNotEmpty)
-                              Text(task.description, maxLines: 1, style: TextStyle(fontSize: 12, color: Colors.grey[600])),
-                            if (task.deadline != null)
-                              Text('📅 ${DateHelper.shortDate(task.deadline!)}', style: TextStyle(fontSize: 10, color: Colors.grey[500])),
-                            if (task.timeRange != null)
-                              Text('⏰ ${task.timeRange}', style: TextStyle(fontSize: 10, color: Colors.grey[500])),
-                            if (task.type == 'Alışkanlık' && task.weeklyTarget != null)
-                              Text('🎯 Haftada ${task.weeklyTarget} kez', style: TextStyle(fontSize: 10, color: Colors.grey[500])),
-                          ],
-                        ),
-                        value: task.isCompleted,
-                        onChanged: (value) => _toggleTaskCompletion(index, value),
-                        secondary: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            if (task.isMandatory)
-                              const Icon(Icons.warning, color: Colors.orange, size: 18),
-                            const SizedBox(width: 4),
-                            const Icon(
-                              Icons.star,
-                              color: Colors.amber,
-                              size: 16,
+                          // Ana içerik
+                          Expanded(
+                            child: CheckboxListTile(
+                              contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                              title: Text(
+                                task.title,
+                                style: TextStyle(
+                                  decoration: task.isCompleted ? TextDecoration.lineThrough : null,
+                                  fontWeight: task.isMandatory ? FontWeight.bold : FontWeight.w500,
+                                  color: task.isCompleted ? Colors.grey : Colors.black87,
+                                  fontSize: 15,
+                                ),
+                              ),
+                              subtitle: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  // Açıklama (varsa)
+                                  if (task.description.isNotEmpty)
+                                    Padding(
+                                      padding: const EdgeInsets.only(top: 4, bottom: 4),
+                                      child: Text(
+                                        task.description,
+                                        style: const TextStyle(
+                                          fontSize: 12,
+                                          color: Colors.black54,
+                                        ),
+                                      ),
+                                    ),
+                                  // Bilgi etiketleri (yan yana)
+                                  Wrap(
+                                    spacing: 8,
+                                    runSpacing: 6,
+                                    children: [
+                                      // Tür etiketi
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                        decoration: BoxDecoration(
+                                          color: ColorHelper.getTypeColor(task.type).withOpacity(0.12),
+                                          borderRadius: BorderRadius.circular(16),
+                                        ),
+                                        child: Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            Icon(
+                                              ColorHelper.getTypeIcon(task.type),
+                                              size: 12,
+                                              color: ColorHelper.getTypeColor(task.type),
+                                            ),
+                                            const SizedBox(width: 4),
+                                            Text(
+                                              task.type,
+                                              style: TextStyle(
+                                                fontSize: 11,
+                                                color: ColorHelper.getTypeColor(task.type),
+                                                fontWeight: FontWeight.w500,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                      // Deadline (varsa)
+                                      if (task.type != 'Alışkanlık' && task.deadline != null)
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                          decoration: BoxDecoration(
+                                            color: Colors.grey[100],
+                                            borderRadius: BorderRadius.circular(16),
+                                          ),
+                                          child: Row(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              const Icon(Icons.calendar_today, size: 11, color: Colors.grey),
+                                              const SizedBox(width: 4),
+                                              Text(
+                                                _formatDate(task.deadline!),
+                                                style: const TextStyle(fontSize: 11, color: Colors.black54),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      // Saat aralığı (varsa)
+                                      if (task.type != 'Alışkanlık' && task.timeRange != null && task.timeRange!.isNotEmpty && task.timeRange != '-')
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                          decoration: BoxDecoration(
+                                            color: Colors.grey[100],
+                                            borderRadius: BorderRadius.circular(16),
+                                          ),
+                                          child: Row(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              const Icon(Icons.access_time, size: 11, color: Colors.grey),
+                                              const SizedBox(width: 4),
+                                              Text(
+                                                task.timeRange!,
+                                                style: const TextStyle(fontSize: 11, color: Colors.black54),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      // Alışkanlık hedefi
+                                      if (task.type == 'Alışkanlık' && task.weeklyTarget != null)
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                          decoration: BoxDecoration(
+                                            color: ColorHelper.habitColor.withOpacity(0.1),
+                                            borderRadius: BorderRadius.circular(16),
+                                          ),
+                                          child: Row(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              const Icon(Icons.repeat, size: 11, color: Colors.green),
+                                              const SizedBox(width: 4),
+                                              Text(
+                                                'Haftada ${task.weeklyTarget} kez',
+                                                style: const TextStyle(fontSize: 11, color: Colors.green),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      // Zorunlu görev etiketi
+                                      if (task.isMandatory)
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                          decoration: BoxDecoration(
+                                            color: Colors.orange.withOpacity(0.1),
+                                            borderRadius: BorderRadius.circular(16),
+                                          ),
+                                          child: const Row(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              Icon(Icons.warning, size: 11, color: Colors.orange),
+                                              SizedBox(width: 4),
+                                              Text('Zorunlu', style: TextStyle(fontSize: 11, color: Colors.orange)),
+                                            ],
+                                          ),
+                                        ),
+                                    ],
+                                  ),
+                                  // Alışkanlık ilerleme çubuğu
+                                  if (task.type == 'Alışkanlık' && task.weeklyTarget != null) ...[
+                                    const SizedBox(height: 8),
+                                    Row(
+                                      children: [
+                                        Expanded(
+                                          child: LinearProgressIndicator(
+                                            value: task.weeklyCompletionRate,
+                                            backgroundColor: Colors.grey[200],
+                                            color: ColorHelper.habitColor,
+                                            borderRadius: BorderRadius.circular(4),
+                                            minHeight: 4,
+                                          ),
+                                        ),
+                                        const SizedBox(width: 8),
+                                        Text(
+                                          '${task.weeklyCompletedCount}/${task.weeklyTarget}',
+                                          style: const TextStyle(fontSize: 10, color: Colors.grey),
+                                        ),
+                                      ],
+                                    ),
+                                  ],
+                                ],
+                              ),
+                              value: task.isCompleted,
+                              onChanged: (value) => _toggleTaskCompletion(index, value),
+                              controlAffinity: ListTileControlAffinity.leading,
+                              secondary: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: List.generate(5, (starIndex) {
+                                  return Icon(
+                                    starIndex < task.priority ? Icons.star : Icons.star_border,
+                                    color: ColorHelper.getStarColor(task.priority, starIndex + 1),
+                                    size: 16,
+                                  );
+                                }),
+                              ),
                             ),
-                            Text(
-                              ' ${task.priority}',
-                              style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.amber[700]),
-                            ),
-                          ],
-                        ),
+                          ),
+                        ],
                       ),
                     ),
                   );
