@@ -14,6 +14,8 @@ CREATE TABLE items (
   deleted_day  TEXT    CHECK (deleted_day GLOB '[0-9][0-9][0-9][0-9]-[0-1][0-9]-[0-3][0-9]'),
   created_at   INTEGER NOT NULL,
   updated_at   INTEGER NOT NULL,
+  -- Ajanda sayfasında yazıldığı satır, 0'dan başlar; due_day sayfasına aittir.
+  line         INTEGER CHECK (line >= 0),
   -- Silinen kaydın metni boşaltılabilir, sayım için satırı kalır.
   CHECK (length(title) <= 200 AND (deleted_day IS NOT NULL OR length(trim(title)) > 0)),
   CHECK ((type = 'habit' AND due_day IS NULL AND is_mandatory = 0)

@@ -140,6 +140,15 @@ class Items extends Table with TableInfo<Items, ItemRow> {
     requiredDuringInsert: true,
     $customConstraints: 'NOT NULL',
   );
+  static const VerificationMeta _lineMeta = const VerificationMeta('line');
+  late final GeneratedColumn<int> line = GeneratedColumn<int>(
+    'line',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    $customConstraints: 'CHECK (line >= 0)',
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -154,6 +163,7 @@ class Items extends Table with TableInfo<Items, ItemRow> {
     deletedDay,
     createdAt,
     updatedAt,
+    line,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -257,6 +267,12 @@ class Items extends Table with TableInfo<Items, ItemRow> {
     } else if (isInserting) {
       context.missing(_updatedAtMeta);
     }
+    if (data.containsKey('line')) {
+      context.handle(
+        _lineMeta,
+        line.isAcceptableOrUnknown(data['line']!, _lineMeta),
+      );
+    }
     return context;
   }
 
@@ -314,6 +330,10 @@ class Items extends Table with TableInfo<Items, ItemRow> {
         DriftSqlType.int,
         data['${effectivePrefix}updated_at'],
       )!,
+      line: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}line'],
+      ),
     );
   }
 
@@ -346,6 +366,9 @@ class ItemRow extends DataClass implements Insertable<ItemRow> {
   final String? deletedDay;
   final int createdAt;
   final int updatedAt;
+
+  /// Ajanda sayfasında yazıldığı satır, 0'dan başlar; due_day sayfasına aittir.
+  final int? line;
   const ItemRow({
     required this.id,
     required this.type,
@@ -359,6 +382,7 @@ class ItemRow extends DataClass implements Insertable<ItemRow> {
     this.deletedDay,
     required this.createdAt,
     required this.updatedAt,
+    this.line,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -381,6 +405,9 @@ class ItemRow extends DataClass implements Insertable<ItemRow> {
     }
     map['created_at'] = Variable<int>(createdAt);
     map['updated_at'] = Variable<int>(updatedAt);
+    if (!nullToAbsent || line != null) {
+      map['line'] = Variable<int>(line);
+    }
     return map;
   }
 
@@ -404,6 +431,7 @@ class ItemRow extends DataClass implements Insertable<ItemRow> {
           : Value(deletedDay),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
+      line: line == null && nullToAbsent ? const Value.absent() : Value(line),
     );
   }
 
@@ -425,6 +453,7 @@ class ItemRow extends DataClass implements Insertable<ItemRow> {
       deletedDay: serializer.fromJson<String?>(json['deleted_day']),
       createdAt: serializer.fromJson<int>(json['created_at']),
       updatedAt: serializer.fromJson<int>(json['updated_at']),
+      line: serializer.fromJson<int?>(json['line']),
     );
   }
   @override
@@ -443,6 +472,7 @@ class ItemRow extends DataClass implements Insertable<ItemRow> {
       'deleted_day': serializer.toJson<String?>(deletedDay),
       'created_at': serializer.toJson<int>(createdAt),
       'updated_at': serializer.toJson<int>(updatedAt),
+      'line': serializer.toJson<int?>(line),
     };
   }
 
@@ -459,6 +489,7 @@ class ItemRow extends DataClass implements Insertable<ItemRow> {
     Value<String?> deletedDay = const Value.absent(),
     int? createdAt,
     int? updatedAt,
+    Value<int?> line = const Value.absent(),
   }) => ItemRow(
     id: id ?? this.id,
     type: type ?? this.type,
@@ -472,6 +503,7 @@ class ItemRow extends DataClass implements Insertable<ItemRow> {
     deletedDay: deletedDay.present ? deletedDay.value : this.deletedDay,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
+    line: line.present ? line.value : this.line,
   );
   ItemRow copyWithCompanion(ItemsCompanion data) {
     return ItemRow(
@@ -495,6 +527,7 @@ class ItemRow extends DataClass implements Insertable<ItemRow> {
           : this.deletedDay,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      line: data.line.present ? data.line.value : this.line,
     );
   }
 
@@ -512,7 +545,8 @@ class ItemRow extends DataClass implements Insertable<ItemRow> {
           ..write('archivedDay: $archivedDay, ')
           ..write('deletedDay: $deletedDay, ')
           ..write('createdAt: $createdAt, ')
-          ..write('updatedAt: $updatedAt')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('line: $line')
           ..write(')'))
         .toString();
   }
@@ -531,6 +565,7 @@ class ItemRow extends DataClass implements Insertable<ItemRow> {
     deletedDay,
     createdAt,
     updatedAt,
+    line,
   );
   @override
   bool operator ==(Object other) =>
@@ -547,7 +582,8 @@ class ItemRow extends DataClass implements Insertable<ItemRow> {
           other.archivedDay == this.archivedDay &&
           other.deletedDay == this.deletedDay &&
           other.createdAt == this.createdAt &&
-          other.updatedAt == this.updatedAt);
+          other.updatedAt == this.updatedAt &&
+          other.line == this.line);
 }
 
 class ItemsCompanion extends UpdateCompanion<ItemRow> {
@@ -563,6 +599,7 @@ class ItemsCompanion extends UpdateCompanion<ItemRow> {
   final Value<String?> deletedDay;
   final Value<int> createdAt;
   final Value<int> updatedAt;
+  final Value<int?> line;
   final Value<int> rowid;
   const ItemsCompanion({
     this.id = const Value.absent(),
@@ -577,6 +614,7 @@ class ItemsCompanion extends UpdateCompanion<ItemRow> {
     this.deletedDay = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
+    this.line = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   ItemsCompanion.insert({
@@ -592,6 +630,7 @@ class ItemsCompanion extends UpdateCompanion<ItemRow> {
     this.deletedDay = const Value.absent(),
     required int createdAt,
     required int updatedAt,
+    this.line = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        type = Value(type),
@@ -612,6 +651,7 @@ class ItemsCompanion extends UpdateCompanion<ItemRow> {
     Expression<String>? deletedDay,
     Expression<int>? createdAt,
     Expression<int>? updatedAt,
+    Expression<int>? line,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -627,6 +667,7 @@ class ItemsCompanion extends UpdateCompanion<ItemRow> {
       if (deletedDay != null) 'deleted_day': deletedDay,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
+      if (line != null) 'line': line,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -644,6 +685,7 @@ class ItemsCompanion extends UpdateCompanion<ItemRow> {
     Value<String?>? deletedDay,
     Value<int>? createdAt,
     Value<int>? updatedAt,
+    Value<int?>? line,
     Value<int>? rowid,
   }) {
     return ItemsCompanion(
@@ -659,6 +701,7 @@ class ItemsCompanion extends UpdateCompanion<ItemRow> {
       deletedDay: deletedDay ?? this.deletedDay,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
+      line: line ?? this.line,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -702,6 +745,9 @@ class ItemsCompanion extends UpdateCompanion<ItemRow> {
     if (updatedAt.present) {
       map['updated_at'] = Variable<int>(updatedAt.value);
     }
+    if (line.present) {
+      map['line'] = Variable<int>(line.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -723,6 +769,7 @@ class ItemsCompanion extends UpdateCompanion<ItemRow> {
           ..write('deletedDay: $deletedDay, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
+          ..write('line: $line, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -1933,7 +1980,7 @@ abstract class _$AppDb extends GeneratedDatabase {
     bool withOpen,
   ) {
     return customSelect(
-      'SELECT"i"."id" AS "nested_0.id", "i"."type" AS "nested_0.type", "i"."title" AS "nested_0.title", "i"."description" AS "nested_0.description", "i"."priority" AS "nested_0.priority", "i"."is_mandatory" AS "nested_0.is_mandatory", "i"."due_day" AS "nested_0.due_day", "i"."start_day" AS "nested_0.start_day", "i"."archived_day" AS "nested_0.archived_day", "i"."deleted_day" AS "nested_0.deleted_day", "i"."created_at" AS "nested_0.created_at", "i"."updated_at" AS "nested_0.updated_at", c.day AS completed_day FROM items AS i LEFT JOIN completions AS c ON c.item_id = i.id WHERE i.type <> \'habit\' AND(i.deleted_day IS NULL OR i.deleted_day > ?1)AND(i.due_day BETWEEN ?1 AND ?2 OR c.day BETWEEN ?1 AND ?2 OR EXISTS (SELECT 1 AS _c0 FROM item_moves AS m WHERE m.item_id = i.id AND m.day BETWEEN ?1 AND ?2) OR(?3 AND c.day IS NULL AND(i.type = \'goal\' OR i.due_day < ?1)))',
+      'SELECT"i"."id" AS "nested_0.id", "i"."type" AS "nested_0.type", "i"."title" AS "nested_0.title", "i"."description" AS "nested_0.description", "i"."priority" AS "nested_0.priority", "i"."is_mandatory" AS "nested_0.is_mandatory", "i"."due_day" AS "nested_0.due_day", "i"."start_day" AS "nested_0.start_day", "i"."archived_day" AS "nested_0.archived_day", "i"."deleted_day" AS "nested_0.deleted_day", "i"."created_at" AS "nested_0.created_at", "i"."updated_at" AS "nested_0.updated_at", "i"."line" AS "nested_0.line", c.day AS completed_day FROM items AS i LEFT JOIN completions AS c ON c.item_id = i.id WHERE i.type <> \'habit\' AND(i.deleted_day IS NULL OR i.deleted_day > ?1)AND(i.due_day BETWEEN ?1 AND ?2 OR c.day BETWEEN ?1 AND ?2 OR EXISTS (SELECT 1 AS _c0 FROM item_moves AS m WHERE m.item_id = i.id AND m.day BETWEEN ?1 AND ?2) OR(?3 AND c.day IS NULL AND(i.type = \'goal\' OR i.due_day < ?1)))',
       variables: [
         Variable<String>(from),
         Variable<String>(to),

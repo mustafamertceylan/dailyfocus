@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -46,7 +48,7 @@ class NotesScreen extends StatelessWidget {
               id: today,
               open: () => context.read<NoteRepository>().watchAll(),
               builder: (context, notes) => SingleChildScrollView(
-                child: RuledPage(children: _rows(notes, today)),
+                child: RuledPage(children: _rows(context, notes, today)),
               ),
             ),
           ),
@@ -55,7 +57,16 @@ class NotesScreen extends StatelessWidget {
     );
   }
 
-  List<Widget> _rows(List<DayNote> notes, Day today) {
+  /// Ajanda'da bugünün sayfası, altındaki eski notlardan kalan yeri doldurur.
+  int _todayLines(BuildContext context, int past) {
+    if (!Skin.of(context).isNotebook) return 5;
+    final lines =
+        (MediaQuery.sizeOf(context).height - 240) /
+        NoteField.lineHeight(context);
+    return math.max(7, lines.floor() - 3 * past);
+  }
+
+  List<Widget> _rows(BuildContext context, List<DayNote> notes, Day today) {
     final byDay = {for (final note in notes) note.day: note.content};
     final past = byDay.keys.where((day) => day < today).toList();
     return [
@@ -63,6 +74,7 @@ class NotesScreen extends StatelessWidget {
         today,
         content: byDay[today] ?? '',
         isToday: true,
+        minLines: _todayLines(context, past.length),
         key: ValueKey(today),
       ),
       for (final (index, day) in past.indexed) ...[
@@ -72,7 +84,7 @@ class NotesScreen extends StatelessWidget {
           SectionTitle('${monthName(day)} ${day.year}'),
         _NoteRow(day, content: byDay[day]!, key: ValueKey(day)),
       ],
-      BlankLines.fill(rows: 3 + past.length * 2),
+      const SizedBox(height: 32),
     ];
   }
 }
@@ -82,12 +94,14 @@ class _NoteRow extends StatelessWidget {
     this.day, {
     required this.content,
     this.isToday = false,
+    this.minLines = 1,
     super.key,
   });
 
   final Day day;
   final String content;
   final bool isToday;
+  final int minLines;
 
   @override
   Widget build(BuildContext context) {
@@ -134,9 +148,11 @@ class _NoteRow extends StatelessWidget {
           ),
           Expanded(
             child: NoteField(
+              spareLines: isToday ? 2 : 0,
+              savedInMargin: true,
               day: day,
               content: content,
-              minLines: isToday ? 5 : 1,
+              minLines: minLines,
               label: '${dayMonth(day, day)} notu',
             ),
           ),

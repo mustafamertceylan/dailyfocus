@@ -24,6 +24,35 @@ void main() {
     await verifier.migrateAndValidate(db, AppDb.currentSchemaVersion);
   });
 
+  test('1. sürümün kayıtları geçişte aynen kalır', () async {
+    final verifier = SchemaVerifier(GeneratedHelper());
+    final schema = await verifier.schemaAt(1);
+    schema.rawDatabase
+      ..execute(
+        'INSERT INTO items (id, type, title, description, priority, '
+        'is_mandatory, due_day, start_day, created_at, updated_at) VALUES '
+        "('t', 'task', 'Fatura', 'not', 3, 1, '2026-12-15', '2026-12-14', 5, 6), "
+        "('h', 'habit', 'Yürüyüş', '', 2, 0, NULL, '2026-12-14', 7, 8)",
+      )
+      ..execute("INSERT INTO completions VALUES ('h', '2026-12-15', 9)")
+      ..execute("INSERT INTO habit_targets VALUES ('h', '2026-12-14', 3)")
+      ..execute("INSERT INTO day_notes VALUES ('2026-12-15', 'Not', 1, 2)");
+    final db = AppDb(schema.newConnection());
+    addTearDown(db.close);
+    await verifier.migrateAndValidate(db, 2);
+
+    final task = (await ItemRepository(db, DayClock()).find('t'))!;
+    expect(task.title, 'Fatura');
+    expect(task.description, 'not');
+    expect(task.priority, Priority.high);
+    expect(task.isMandatory, isTrue);
+    expect(task.dueDay!.iso, '2026-12-15');
+    expect(task.line, isNull);
+    expect((await db.select(db.completions).get()).single.itemId, 'h');
+    expect((await db.select(db.habitTargets).get()).single.weeklyTarget, 3);
+    expect((await db.select(db.dayNotes).get()).single.content, 'Not');
+  });
+
   group('dosyadaki veri', () {
     late File file;
 

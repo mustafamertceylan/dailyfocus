@@ -6,15 +6,14 @@ import '../app/today.dart';
 import '../data/item_repository.dart';
 import '../domain/day.dart';
 import '../domain/habit.dart';
-import '../domain/plan.dart';
 import '../domain/views.dart';
-import '../ui/chrome.dart';
 import '../ui/controls.dart';
 import '../ui/format.dart';
 import '../ui/live.dart';
 import '../ui/paper.dart';
 import '../ui/rows.dart';
 import 'edit_screen.dart';
+import 'week_strip.dart';
 
 class WeekScreen extends StatelessWidget {
   const WeekScreen({
@@ -30,190 +29,39 @@ class WeekScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final skin = Skin.of(context);
     final today = context.watch<Today>().day;
     final items = context.read<ItemRepository>();
-    final week = selected.monday;
-
-    void go(int weeks) {
-      final monday = week.plus(7 * weeks);
-      onSelect(monday == today.monday ? today : monday);
-    }
-
-    return Live<WeekView>(
-      id: (week, today),
-      open: () => items.watchWeek(week, today: today),
-      builder: (context, view) => Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Material(
-            color: skin.cover,
-            child: SafeArea(
-              bottom: false,
-              child: Column(
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.only(left: 16, top: 4),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: MediaQuery.withClampedTextScaling(
-                            maxScaleFactor: 1.3,
-                            child: Text(
-                              weekRange(week),
-                              style: skin.heading(25, color: skin.onCover),
-                            ),
-                          ),
-                        ),
-                        IconButton(
-                          tooltip: 'Önceki hafta',
-                          onPressed: () => go(-1),
-                          icon: Icon(Icons.chevron_left, color: skin.onCover),
-                        ),
-                        IconButton(
-                          tooltip: 'Sonraki hafta',
-                          onPressed: () => go(1),
-                          icon: Icon(Icons.chevron_right, color: skin.onCover),
-                        ),
-                        MoreMenu(color: skin.onCover),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  Row(
-                    children: [
-                      for (final summary in view.days)
-                        Expanded(
-                          child: _DayTab(
-                            summary,
-                            isToday: summary.day == today,
-                            selected: summary.day == selected,
-                            onTap: () => onSelect(summary.day),
-                          ),
-                        ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          ),
-          Expanded(
-            child: SingleChildScrollView(
-              key: ValueKey(selected),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Live<DayView>(
-                    id: (selected, today),
-                    open: () => items.watchDay(selected, today: today),
-                    builder: (context, day) => _DayPage(day, onAdd: onAdd),
-                  ),
-                  const SizedBox(height: 28),
-                  if (view.habits.isNotEmpty ||
-                      view.days.any((d) => d.progress.total > 0))
-                    _WeekSummary(view, selected: selected, today: today),
-                  const SizedBox(height: 32),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Şeritte bir gün: adı, tarihi ve planı varsa ince ilerleme çizgisi. Sayılar
-/// seçili günün sayfasında yazar.
-class _DayTab extends StatelessWidget {
-  const _DayTab(
-    this.summary, {
-    required this.isToday,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final DaySummary summary;
-  final bool isToday;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final skin = Skin.of(context);
-    final day = summary.day;
-    final progress = summary.progress;
-    final soft = selected ? skin.print : skin.onCoverSoft;
-    return Semantics(
-      button: true,
-      selected: selected,
-      label:
-          '${day.date} ${monthName(day)} ${weekdayName(day)}'
-          '${isToday ? ', bugün' : ''}, '
-          '${progress.total == 0 ? 'kayıt yok' : '$progress bitti'}',
-      onTap: onTap,
-      excludeSemantics: true,
-      child: Material(
-        color: selected ? skin.paper : skin.cover,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(skin.corner)),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          child: SizedBox(
-            height: 84,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        WeekStrip(selected: selected, today: today, onSelect: onSelect),
+        Expanded(
+          child: SingleChildScrollView(
+            key: ValueKey(selected),
             child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(
-                  weekdayShort[day.weekday - 1],
-                  textScaler: TextScaler.noScaling,
-                  style: skin.text(13, color: soft, height: 1.2),
+                Live<DayView>(
+                  id: (selected, today),
+                  open: () => items.watchDay(selected, today: today),
+                  builder: (context, day) => _DayPage(day, onAdd: onAdd),
                 ),
-                Container(
-                  width: 36,
-                  margin: const EdgeInsets.symmetric(vertical: 4),
-                  alignment: Alignment.center,
-                  decoration: isToday
-                      ? BoxDecoration(
-                          color: skin.spark,
-                          borderRadius: skin.sparkShape,
-                        )
-                      : null,
-                  child: Text(
-                    '${day.date}',
-                    textScaler: TextScaler.noScaling,
-                    style: skin.heading(
-                      24,
-                      color: isToday
-                          ? skin.onSpark
-                          : selected
-                          ? skin.print
-                          : skin.onCover,
-                    ),
-                  ),
+                const SizedBox(height: 28),
+                Live<WeekView>(
+                  id: (selected.monday, today),
+                  open: () => items.watchWeek(selected, today: today),
+                  builder: (context, view) =>
+                      view.habits.isEmpty &&
+                          view.days.every((d) => d.progress.total == 0)
+                      ? const SizedBox.shrink()
+                      : _WeekSummary(view, selected: selected, today: today),
                 ),
-                SizedBox(
-                  width: 24,
-                  height: 4,
-                  child: progress.total == 0
-                      ? null
-                      : ClipRRect(
-                          borderRadius: BorderRadius.circular(2),
-                          child: ColoredBox(
-                            color: soft.withValues(alpha: .35),
-                            child: FractionallySizedBox(
-                              alignment: Alignment.centerLeft,
-                              widthFactor: progress.done / progress.total,
-                              child: ColoredBox(color: soft),
-                            ),
-                          ),
-                        ),
-                ),
+                const SizedBox(height: 32),
               ],
             ),
           ),
         ),
-      ),
+      ],
     );
   }
 }

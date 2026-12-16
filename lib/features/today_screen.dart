@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -13,6 +15,7 @@ import '../ui/format.dart';
 import '../ui/live.dart';
 import '../ui/paper.dart';
 import '../ui/rows.dart';
+import 'task_lines.dart';
 import 'today_headers.dart';
 
 const int _overdueLimit = 2;
@@ -99,7 +102,9 @@ class _TodayScreenState extends State<TodayScreen> {
     final hidden = allOverdue.length - _overdueLimit;
     final open = view.tasks.where((r) => r.isOpen && r != next);
     final done = [...view.tasks, ...view.goals].where((r) => r.isDoneOn(today));
+    final lined = skin.isNotebook;
     final goals = view.goals.where((r) => r.isOpen && r != next).toList();
+    final doneGoals = view.goals.where((r) => r.isDoneOn(today));
     final near = goals.where((r) => isGoalExpanded(r.item, today)).toList();
     final far = goals.skip(near.length).toList();
 
@@ -118,10 +123,23 @@ class _TodayScreenState extends State<TodayScreen> {
           ),
       ],
       const SectionTitle('Görevler'),
-      for (final record in open) plan(record),
-      // Anahtar, çevresindeki satırlar değişince yazılanın silinmesini önler.
-      const _WriteLine(key: ValueKey('yazma-satiri')),
-      for (final record in done) plan(record),
+      if (lined)
+        TaskLines(
+          view.tasks,
+          day: today,
+          // Altında başka bölüm yoksa satırlar sayfanın sonuna iner.
+          minLines: view.habits.isEmpty && view.goals.isEmpty
+              ? math.max(7, 13 - overdue.length)
+              : 7,
+          key: const ValueKey('satirlar'),
+        )
+      else ...[
+        for (final record in open) plan(record),
+        // Anahtar, çevresindeki satırlar değişince yazılanın silinmesini
+        // önler.
+        const _WriteLine(key: ValueKey('yazma-satiri')),
+        for (final record in done) plan(record),
+      ],
       if (view.habits.isNotEmpty && skin.style != AppStyle.ritim) ...[
         SectionTitle(
           'Alışkanlıklar',
@@ -132,7 +150,7 @@ class _TodayScreenState extends State<TodayScreen> {
         for (final habit in view.habits)
           HabitRow(habit, day: today, key: ValueKey(habit.item.id)),
       ],
-      if (goals.isNotEmpty) ...[
+      if (goals.isNotEmpty || (lined && doneGoals.isNotEmpty)) ...[
         const SectionTitle('Hedefler'),
         for (final record in [...near, if (_allGoals) ...far])
           plan(record, RowKind.goal),
@@ -145,10 +163,11 @@ class _TodayScreenState extends State<TodayScreen> {
             expanded: _allGoals,
             onTap: () => setState(() => _allGoals = !_allGoals),
           ),
+        if (lined)
+          for (final record in doneGoals) plan(record),
       ],
-      BlankLines.fill(
-        rows: overdue.length + view.tasks.length + view.habits.length,
-      ),
+      // Delikli köşeye yer kalsın.
+      const SizedBox(height: 32),
     ];
   }
 }
@@ -231,7 +250,8 @@ class _MoreRow extends StatelessWidget {
   }
 }
 
-/// Listenin sonundaki boş satır: yaz, Enter'a bas, bugüne eklensin.
+/// Odak ve Ritim'de açık işlerin altındaki boş satır: yaz, Enter'a bas,
+/// bugüne eklensin.
 class _WriteLine extends StatefulWidget {
   const _WriteLine({super.key});
 
@@ -271,27 +291,11 @@ class _WriteLineState extends State<_WriteLine> {
 
   @override
   Widget build(BuildContext context) {
-    final skin = Skin.of(context);
-    return Container(
-      decoration: bottomRule(context, indent: textX),
-      padding: const EdgeInsets.only(left: textX, right: 12),
-      child: TextField(
-        controller: _text,
-        focusNode: _focus,
-        onChanged: (text) => _drafts.line = text,
-        onEditingComplete: _submit,
-        maxLength: maxTitleLength,
-        textInputAction: TextInputAction.done,
-        textCapitalization: TextCapitalization.sentences,
-        style: skin.text(17, color: skin.title),
-        decoration: InputDecoration(
-          hintText: 'Bu satıra yaz',
-          hintStyle: skin.text(17, color: skin.printSoft),
-          border: InputBorder.none,
-          counterText: '',
-          contentPadding: const EdgeInsets.symmetric(vertical: 13),
-        ),
-      ),
+    return WriteField(
+      controller: _text,
+      focus: _focus,
+      onChanged: (text) => _drafts.line = text,
+      onSubmit: _submit,
     );
   }
 }

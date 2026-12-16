@@ -104,6 +104,7 @@ class ItemRepository {
                 startDay: today.iso,
                 createdAt: now,
                 updatedAt: now,
+                line: Value(habit ? null : draft.line),
               ),
             );
         if (habit) await _putTarget(id, today.monday, draft.weeklyTarget);
@@ -157,6 +158,7 @@ class ItemRepository {
           dueDay: const Value(null),
           isMandatory: const Value(0),
           startDay: Value(today.iso),
+          line: const Value(null),
         ),
       );
       await _putTarget(id, today.monday, weeklyTarget);
@@ -301,7 +303,11 @@ class ItemRepository {
             ..where((m) => m.itemId.equals(id) & m.day.equals(today.iso)))
           .write(ItemMovesCompanion(movedTo: Value(to.iso)));
     }
-    await _updateItem(id, ItemsCompanion(dueDay: Value(to.iso)));
+    // Yeni günün sayfasında ilk boş satıra geçer.
+    await _updateItem(
+      id,
+      ItemsCompanion(dueDay: Value(to.iso), line: const Value(null)),
+    );
 
     return () async {
       final current = await find(id);
@@ -312,7 +318,10 @@ class ItemRepository {
       for (final row in before) {
         await _putMove(row);
       }
-      await _updateItem(id, ItemsCompanion(dueDay: Value(from.iso)));
+      await _updateItem(
+        id,
+        ItemsCompanion(dueDay: Value(from.iso), line: Value(item.line)),
+      );
       return true;
     };
   }
@@ -593,4 +602,5 @@ Item _toItem(ItemRow row) => Item(
   archivedDay: _dayOrNull(row.archivedDay),
   deletedDay: _dayOrNull(row.deletedDay),
   createdAt: DateTime.fromMillisecondsSinceEpoch(row.createdAt),
+  line: row.line,
 );

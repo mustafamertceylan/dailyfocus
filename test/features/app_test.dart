@@ -303,6 +303,131 @@ void main() {
     await stop(tester);
   });
 
+  Finder lineButton(int line) => find.bySemanticsLabel('$line. satıra yaz');
+
+  testWidgets('Ajanda: istenen satıra yazılır, iş orada kalır', (tester) async {
+    await start(tester);
+    final top = tester.getTopLeft(find.byType(TextField)).dy;
+    await tester.tap(lineButton(3));
+    await settle(tester);
+    await tester.enterText(find.byType(TextField), 'Üçüncü');
+    // Enter'a basmadan başka satıra geçilir; yazılan yerinde kalır.
+    await tester.tap(lineButton(7));
+    await settle(tester);
+    expect(find.text('0/1 bitti'), findsOneWidget);
+    await tester.enterText(find.byType(TextField), 'Yedinci');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await settle(tester);
+
+    double line(Finder finder) => (tester.getCenter(finder).dy - top) / 50;
+    expect(line(find.text('Üçüncü')), inInclusiveRange(2, 3.3));
+    expect(line(find.text('Yedinci')), inInclusiveRange(6, 7.5));
+    expect(lineButton(1), findsOneWidget);
+    expect(
+      tester.getTopLeft(find.byType(TextField)).dy,
+      greaterThan(tester.getTopLeft(find.text('Yedinci')).dy),
+    );
+    final y = tester.getCenter(find.text('Üçüncü')).dy;
+    await tester.tap(boxOf('Üçüncü'));
+    await settle(tester);
+    expect(tester.getCenter(find.text('Üçüncü')).dy, closeTo(y, 8));
+    await stop(tester);
+  });
+
+  testWidgets('Ajanda: yarım satır sekme değişince kendi yerinde durur', (
+    tester,
+  ) async {
+    await start(tester);
+    await tester.tap(lineButton(5));
+    await settle(tester);
+    await tester.enterText(find.byType(TextField), 'Yarım');
+    final y = tester.getCenter(find.text('Yarım')).dy;
+    await tab(tester, 'Hafta');
+    await tab(tester, 'Bugün');
+    expect(tester.getCenter(find.text('Yarım')).dy, y);
+    await stop(tester);
+  });
+
+  testWidgets('Ajanda: notta dokunulan satıra yazılır', (tester) async {
+    await start(tester);
+    await tab(tester, 'Notlar');
+    final field = find.byType(TextField);
+    final top = tester.getTopLeft(field);
+    Offset lineAt(int line) => top + Offset(60, 10 + 34 * (line - .5));
+    Future<void> writeAt(int line, String text) async {
+      await tester.tapAt(lineAt(line));
+      await settle(tester);
+      final before = tester.widget<TextField>(field).controller!.text;
+      await tester.enterText(field, '$before$text');
+      await settle(tester);
+    }
+
+    await writeAt(3, 'üç');
+    await writeAt(7, 'yedi');
+    final saved = await tester.runAsync(() => app.notes.watchNote(d15).first);
+    expect(saved!.content, '\n\nüç\n\n\n\nyedi');
+    expect(tester.takeException(), isNull);
+
+    // Dokunup yazmadan çıkmak notu değiştirmez.
+    await tester.tapAt(lineAt(12));
+    await settle(tester);
+    await tab(tester, 'Bugün');
+    await tab(tester, 'Notlar');
+    expect(
+      tester.widget<TextField>(field).controller!.text,
+      '\n\nüç\n\n\n\nyedi',
+    );
+    await stop(tester);
+  });
+
+  testWidgets('hafta: günler yana kayar, sekmeye dönünce bu hafta gelir', (
+    tester,
+  ) async {
+    await tester.runAsync(
+      () => app.items.create(ItemDraft(title: 'Sinema', dueDay: d15.plus(8))),
+    );
+    await start(tester, width: 392);
+    await tab(tester, 'Hafta');
+    expect(find.text('14–20 Aralık'), findsOneWidget);
+
+    // Üç gün kadar, tam hizalamadan bırakılır.
+    await tester.timedDrag(
+      find.text('18'),
+      const Offset(-185, 0),
+      const Duration(seconds: 1),
+    );
+    await settle(tester);
+    expect(find.text('17–23 Aralık'), findsOneWidget);
+    expect(tester.getCenter(find.text('17')).dx, closeTo(28, 1));
+    expect(find.text('Bugün, Salı'), findsOneWidget, reason: 'seçim durur');
+
+    await tester.tap(find.text('23'));
+    await settle(tester);
+    expect(find.text('Sinema'), findsOneWidget);
+    expect(find.text('17–23 Aralık'), findsOneWidget, reason: 'şerit durur');
+
+    await tester.tap(find.byTooltip('Sonraki hafta'));
+    await settle(tester);
+    expect(find.text('21–27 Aralık'), findsOneWidget);
+    await tester.tap(find.byTooltip('Önceki hafta'));
+    await settle(tester);
+    expect(find.text('14–20 Aralık'), findsOneWidget);
+    expect(find.text('Bugün, Salı'), findsOneWidget);
+
+    await tester.fling(find.text('18'), const Offset(-150, 0), 1500);
+    await settle(tester);
+    expect(find.text('14–20 Aralık'), findsNothing);
+    await tab(tester, 'Bugün');
+    await tab(tester, 'Hafta');
+    expect(find.text('14–20 Aralık'), findsOneWidget);
+    await tester.drag(find.text('18'), const Offset(-200, 0));
+    await settle(tester);
+    expect(find.text('14–20 Aralık'), findsNothing);
+    await tab(tester, 'Hafta');
+    expect(find.text('14–20 Aralık'), findsOneWidget, reason: 'aynı sekme');
+    await stop(tester);
+  });
+
   testWidgets('koyu seçimi kalıcıdır', (tester) async {
     await start(tester);
     await menu(tester, 'Ayarlar');

@@ -1,6 +1,8 @@
 import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
 
+import 'app_db.steps.dart';
+
 part 'app_db.g.dart';
 
 /// Yedek dosyasının bu uygulamaya ait olduğunu gösteren işaret ("DFoc").
@@ -12,7 +14,7 @@ class AppDb extends _$AppDb {
 
   factory AppDb.open() => AppDb(driftDatabase(name: 'dailyfocus'));
 
-  static const int currentSchemaVersion = 1;
+  static const int currentSchemaVersion = 2;
 
   @override
   int get schemaVersion => currentSchemaVersion;
@@ -23,11 +25,19 @@ class AppDb extends _$AppDb {
       await m.createAll();
       await customStatement('PRAGMA application_id = $dailyFocusApplicationId');
     },
-    // Şema değişince: schemaVersion artar, `dart run drift_dev make-migrations`
-    // çalışır, buraya üretilen stepByStep adımları ve testi gelir. Dosya silip
+    // Şema değişince currentSchemaVersion artar, CLAUDE.md'deki üç drift_dev
+    // komutu çalışır, _upgrade'e adım ve teste eski sürüm eklenir. Dosya silip
     // yeniden oluşturmak çözüm değildir.
-    onUpgrade: (m, from, to) =>
-        throw UnsupportedError('Şema $from -> $to geçişi tanımlı değil'),
+    onUpgrade: (m, from, to) {
+      if (from > to) {
+        throw UnsupportedError('Şema $from -> $to geçişi tanımlı değil');
+      }
+      return _upgrade(m, from, to);
+    },
     beforeOpen: (_) => customStatement('PRAGMA foreign_keys = ON'),
   );
 }
+
+final OnUpgrade _upgrade = stepByStep(
+  from1To2: (m, schema) => m.addColumn(schema.items, schema.items.line),
+);

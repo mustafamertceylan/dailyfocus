@@ -149,10 +149,6 @@ class _MarginPainter extends CustomPainter {
 class BlankLines extends StatelessWidget {
   const BlankLines({this.count = 4, super.key});
 
-  /// Kısa listede çizgiler ekranın altına kadar iner.
-  const BlankLines.fill({required int rows, super.key})
-    : count = rows > 11 ? 3 : 14 - rows;
-
   final int count;
 
   @override

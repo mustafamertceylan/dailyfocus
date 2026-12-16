@@ -130,6 +130,10 @@ class DaySummary {
 /// Sabit liste sırası (D21): açık olan, öncelik, zorunlu, eklenme sırası.
 int comparePlans(PlanRecord a, PlanRecord b) {
   if (a.isOpen != b.isOpen) return a.isOpen ? -1 : 1;
+  return _byImportance(a, b);
+}
+
+int _byImportance(PlanRecord a, PlanRecord b) {
   final priority = b.item.priority.value - a.item.priority.value;
   if (priority != 0) return priority;
   if (a.item.isMandatory != b.item.isMandatory) {
@@ -137,6 +141,36 @@ int comparePlans(PlanRecord a, PlanRecord b) {
   }
   final created = a.item.createdAt.compareTo(b.item.createdAt);
   return created != 0 ? created : a.item.id.compareTo(b.item.id);
+}
+
+/// Ajanda'nın [day] sayfası: satır numarasına göre işler. Satırı seçilmiş iş
+/// yerinde durur; diğerleri öncelik sırasıyla ilk boş satırlara yerleşir.
+/// Bitmek satırı değiştirmez.
+Map<int, PlanRecord> placeOnLines(Iterable<PlanRecord> tasks, Day day) {
+  final page = <int, PlanRecord>{};
+  final rest = <PlanRecord>[];
+  final byAge = [...tasks]
+    ..sort((a, b) {
+      final created = a.item.createdAt.compareTo(b.item.createdAt);
+      return created != 0 ? created : a.item.id.compareTo(b.item.id);
+    });
+  for (final record in byAge) {
+    final line = record.item.dueDay == day ? record.item.line : null;
+    // Aynı satırı isteyen ikinci iş de boş bir yere geçer.
+    if (line == null || page.containsKey(line)) {
+      rest.add(record);
+    } else {
+      page[line] = record;
+    }
+  }
+  var line = 0;
+  for (final record in rest..sort(_byImportance)) {
+    while (page.containsKey(line)) {
+      line++;
+    }
+    page[line] = record;
+  }
+  return page;
 }
 
 /// Günü geçmiş açık görevler, en yenisi üstte (D1). Süresi geçen hedef burada

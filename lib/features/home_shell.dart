@@ -24,9 +24,13 @@ class _HomeShellState extends State<HomeShell> {
   /// Hafta sekmesinde seçili gün; `+` ileri bir günse oraya ekler.
   Day? _weekDay;
 
+  /// Sekmeye her dokunuşta artar; kaydırılan şerit bu haftaya döner.
+  int _visit = 0;
+
   void _select(int tab) => setState(() {
     _tab = tab;
     _weekDay = null;
+    _visit++;
   });
 
   void _add() {
@@ -48,6 +52,7 @@ class _HomeShellState extends State<HomeShell> {
         body: switch (_tab) {
           0 => const TodayScreen(),
           1 => WeekScreen(
+            key: ValueKey(_visit),
             selected: _weekDay ?? context.watch<Today>().day,
             onSelect: (day) => setState(() => _weekDay = day),
             onAdd: _add,

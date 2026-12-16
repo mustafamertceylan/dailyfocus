@@ -40,6 +40,7 @@ class Item {
     this.dueDay,
     this.archivedDay,
     this.deletedDay,
+    this.line,
   });
 
   final String id;
@@ -61,6 +62,10 @@ class Item {
   final Day? deletedDay;
 
   final DateTime createdAt;
+
+  /// Ajanda'da [dueDay] sayfasının kaçıncı satırına yazıldığı, 0'dan başlar.
+  /// Satır seçilmeden eklenende null.
+  final int? line;
 }
 
 /// Ekleme formunun verisi.
@@ -73,6 +78,7 @@ class ItemDraft {
     this.isMandatory = false,
     this.dueDay,
     this.weeklyTarget = defaultWeeklyTarget,
+    this.line,
   });
 
   final String title;
@@ -88,6 +94,9 @@ class ItemDraft {
 
   /// Yalnız alışkanlıkta kullanılır.
   final int weeklyTarget;
+
+  /// Yazıldığı satır; alışkanlıkta yok sayılır.
+  final int? line;
 }
 
 /// Reddedilen işlemin nedeni. Kullanıcı metni arayüzün işidir.
