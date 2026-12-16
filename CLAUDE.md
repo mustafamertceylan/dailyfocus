@@ -21,6 +21,8 @@ Kişisel günlük plan uygulaması (Flutter, Türkçe, çevrimdışı). Kararlar
 
 ## Dikkat
 - Debug sürümü `com.mmc.dailyfocus.dev` ("DailyFocus Dev") olarak ayrı kurulur. Release, `android/key.properties` olmadan bilerek derlenmez.
+- Asıl sürüm: `flutter build apk --release --target-platform android-arm64`. İmza dosyası depo dışındadır; `key.properties` içeriği okunmaz, yazdırılmaz.
+- Sürüm yükseltirken `pubspec.yaml` (`+` sonrası sayı da artar) ve `lib/app/version.dart` birlikte değişir.
 - MIUI, USB kurulumunda telefonda "Yükle" onayı ister (`INSTALL_FAILED_USER_RESTRICTED`).
 - Widget testlerinde veritabanı çağrıları `tester.runAsync` içinde yapılır; yoksa test takılır.
 - `textContrastGuideline` fosforlu çizgide yanılır; renkler `test/app/skin_test.dart` içinde ölçülür.

@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../app/settings.dart';
 import '../app/skin.dart';
 import '../app/today.dart';
+import '../app/version.dart';
 import '../ui/chrome.dart';
 import '../ui/controls.dart';
 import '../ui/paper.dart';
@@ -72,6 +73,15 @@ class SettingsScreen extends StatelessWidget {
             onTap: () => showLicensePage(
               context: context,
               applicationName: 'DailyFocus',
+              applicationVersion: appVersion,
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 20),
+            child: Text(
+              'MMC · $appVersion',
+              textAlign: TextAlign.center,
+              style: skin.text(12, color: skin.printSoft),
             ),
           ),
         ],
