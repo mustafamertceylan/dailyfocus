@@ -50,6 +50,25 @@ class ItemRepository {
   Stream<WeekView> watchWeek(Day anyDay, {required Day today}) =>
       _watch(() => weekView(anyDay, today: today));
 
+  /// Ayrıntı ekranı için görev ya da hedef; silinmişse null.
+  Stream<PlanRecord?> watchPlan(String id) => _watch(() async {
+    final item = await find(id);
+    if (item == null || item.type.isHabit) return null;
+    final done = await _completions(id);
+    return PlanRecord(
+      item,
+      completedDay: done.isEmpty ? null : Day.parse(done.first.day),
+    );
+  });
+
+  /// Ayrıntı ekranı için alışkanlık; silinmişse null.
+  Stream<HabitRecord?> watchHabit(String id) => _watch(() async {
+    for (final habit in await _habits()) {
+      if (habit.item.id == id) return habit;
+    }
+    return null;
+  });
+
   /// Silinmemiş kayıt; yoksa null.
   Future<Item?> find(String id) async {
     final row = await (_db.select(
@@ -256,6 +275,18 @@ class ItemRepository {
           itemId: id,
           day: from.iso,
           kind: (from < today ? MoveKind.missed : MoveKind.postponed).name,
+          movedTo: to.iso,
+        ),
+      );
+    }
+    // Geçmişten kalan iş bugünün listesindeydi; ileri alınırsa bugünün
+    // özetindeki "taşındı" sayısına da girer.
+    if (from < today && to > today) {
+      await _putMove(
+        ItemMoveRow(
+          itemId: id,
+          day: today.iso,
+          kind: MoveKind.postponed.name,
           movedTo: to.iso,
         ),
       );

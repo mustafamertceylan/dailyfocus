@@ -90,4 +90,4 @@ Her faz telefonda denenen, imzalı bir sürümle biter (Faz 1 hariç: arayüzü 
 - S4. Telefondaki eski kayıtlar silinebilir. Eski veri için geçiş yazılmaz.
 - Arayüz için birden fazla ajan çalıştırılabilir.
 - S5. Görsel yön (kullanıcı, 2026-12-15): üç taslak, Ayarlar'dan seçilen üç tema olur. Varsayılan Ajanda; kullanıcı değiştirene kadar hep aynı kalır, kendiliğinden değişmez.
-- **Onay bekliyor (PM önerisi):** düğme ve sekme yerleri üç temada aynıdır; renk, yazı tipi ve Bugün'ün üst kısmı değişir. Açık/koyu ayrı ayardır. Hafta'da Ritim'in gün sütunları kullanılır. Önce Ajanda bitirilir, altyapı baştan üç temaya göre kurulur. Taslak: `tur1-ekler/taslak/uc-tema.html`.
+- S6. Üç temalı taslak onaylandı (kullanıcı, 2026-12-16): düğme ve sekme yerleri üç temada aynıdır; renk, yazı tipi ve Bugün'ün üst kısmı değişir. Açık/koyu ayrı ayardır. Hafta'da Ritim'in gün sütunları kullanılır. Önce Ajanda bitirilir, altyapı baştan üç temaya göre kurulur. Taslak: `tur1-ekler/taslak/uc-tema.html`.

@@ -127,4 +127,19 @@ void main() {
     expect(await undo(), isFalse);
     expect((await app.items.find(a))!.dueDay, d16);
   });
+
+  test(
+    'D3 geçmişten kalan iş ileri alınınca bugünün özetinde sayılır',
+    () async {
+      final app = TestApp();
+      final id = await app.addOn(d14, const ItemDraft(title: 'Fatura'));
+      final undo = await app.items.moveToTomorrow([id]);
+      expect((await app.view(d15)).summary.postponedCount, 1);
+      expect(await app.progress(d15), const Progress(0, 0));
+      expect(await app.progress(d14), const Progress(0, 1));
+      await undo();
+      expect((await app.view(d15)).summary.postponedCount, 0);
+      expect((await app.view(d15)).overdue.length, 1);
+    },
+  );
 }

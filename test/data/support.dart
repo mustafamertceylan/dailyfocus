@@ -7,7 +7,7 @@ import 'package:dailyfocus/domain/day_clock.dart';
 import 'package:dailyfocus/domain/models.dart';
 import 'package:dailyfocus/domain/plan.dart';
 import 'package:dailyfocus/domain/views.dart';
-import 'package:drift/drift.dart' show driftRuntimeOptions;
+import 'package:drift/drift.dart' show DatabaseConnection, driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -25,7 +25,12 @@ class TestApp {
   }
 
   DateTime now = DateTime(2026, 12, 15, 10);
-  final db = AppDb(NativeDatabase.memory());
+  final db = AppDb(
+    DatabaseConnection(
+      NativeDatabase.memory(),
+      closeStreamsSynchronously: true,
+    ),
+  );
   late final clock = DayClock(Clock(() => now));
   late final items = ItemRepository(db, clock);
   late final notes = NoteRepository(db, clock);

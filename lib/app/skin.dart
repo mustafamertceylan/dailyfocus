@@ -1,0 +1,179 @@
+import 'package:flutter/material.dart';
+
+/// Kullanıcının Ayarlar'dan seçtiği görünüm. [name] tercih olarak saklanır.
+enum AppStyle { ajanda }
+
+/// Bir görünümün renkleri ve yazı tipleri. Ekranlar rengi yalnız buradan alır.
+@immutable
+class Skin extends ThemeExtension<Skin> {
+  const Skin({
+    required this.style,
+    required this.brightness,
+    required this.paper,
+    required this.paperSoft,
+    required this.rule,
+    required this.margin,
+    required this.print,
+    required this.printSoft,
+    required this.edge,
+    required this.ink,
+    required this.onInk,
+    required this.inkSoft,
+    required this.mark,
+    required this.onMark,
+    required this.late,
+    required this.cover,
+    required this.coverDeep,
+    required this.onCover,
+    required this.onCoverSoft,
+    required this.bodyFont,
+    required this.headingFont,
+  });
+
+  static Skin of(BuildContext context) => Theme.of(context).extension<Skin>()!;
+
+  static Skin resolve(AppStyle style, Brightness brightness) =>
+      switch ((style, brightness)) {
+        (AppStyle.ajanda, Brightness.light) => _ajandaLight,
+        (AppStyle.ajanda, Brightness.dark) => _ajandaDark,
+      };
+
+  final AppStyle style;
+  final Brightness brightness;
+
+  /// Zemin, seçili/ikincil zemin, satır çizgisi, kenar boşluğu çizgisi.
+  final Color paper, paperSoft, rule, margin;
+
+  /// Basılı metin, ikincil metin, boş kutu kenarı.
+  final Color print, printSoft, edge;
+
+  /// Kullanıcının yazdığı ve dokunduğu her şey.
+  final Color ink, onInk, inkSoft;
+
+  /// Bugün ve ilerleme vurgusu.
+  final Color mark, onMark;
+
+  final Color late;
+  final Color cover, coverDeep, onCover, onCoverSoft;
+  final String bodyFont, headingFont;
+
+  TextStyle heading(double size, {Color? color, double height = 1.15}) =>
+      TextStyle(
+        fontFamily: headingFont,
+        fontWeight: FontWeight.w600,
+        fontSize: size,
+        height: height,
+        color: color ?? print,
+      );
+
+  TextStyle text(
+    double size, {
+    Color? color,
+    FontWeight weight = FontWeight.w400,
+    double height = 1.35,
+  }) => TextStyle(
+    fontFamily: bodyFont,
+    fontWeight: weight,
+    fontSize: size,
+    height: height,
+    color: color ?? print,
+  );
+
+  @override
+  Skin copyWith() => this;
+
+  @override
+  Skin lerp(Skin? other, double t) => t < 0.5 || other == null ? this : other;
+}
+
+const _ajandaLight = Skin(
+  style: AppStyle.ajanda,
+  brightness: Brightness.light,
+  paper: Color(0xFFF7F9F9),
+  paperSoft: Color(0xFFECF0F0),
+  rule: Color(0xFFC9D4D8),
+  margin: Color(0xFFA9BCC6),
+  print: Color(0xFF182023),
+  printSoft: Color(0xFF4A565A),
+  edge: Color(0xFF6F7C80),
+  ink: Color(0xFF17466B),
+  onInk: Color(0xFFFFFFFF),
+  inkSoft: Color(0xFFD3E4F2),
+  mark: Color(0xFFF6E27A),
+  onMark: Color(0xFF2B2500),
+  late: Color(0xFFB3261E),
+  cover: Color(0xFF143A58),
+  coverDeep: Color(0xFF0F2D45),
+  onCover: Color(0xFFFFFFFF),
+  onCoverSoft: Color(0xFFC5D8E6),
+  bodyFont: 'PlexSans',
+  headingFont: 'PlexCondensed',
+);
+
+const _ajandaDark = Skin(
+  style: AppStyle.ajanda,
+  brightness: Brightness.dark,
+  paper: Color(0xFF172025),
+  paperSoft: Color(0xFF222D33),
+  rule: Color(0xFF33424A),
+  margin: Color(0xFF4B606B),
+  print: Color(0xFFE3E9EA),
+  printSoft: Color(0xFFAFBCC0),
+  edge: Color(0xFF87959A),
+  ink: Color(0xFFA9D1F0),
+  onInk: Color(0xFF06304E),
+  inkSoft: Color(0xFF1F4A6B),
+  mark: Color(0xFF665800),
+  onMark: Color(0xFFFFF3B0),
+  late: Color(0xFFF2B8B5),
+  cover: Color(0xFF0A0F12),
+  coverDeep: Color(0xFF05080A),
+  onCover: Color(0xFFE3E9EA),
+  onCoverSoft: Color(0xFFAFBCC0),
+  bodyFont: 'PlexSans',
+  headingFont: 'PlexCondensed',
+);
+
+ThemeData buildTheme(Skin skin) {
+  final scheme =
+      ColorScheme.fromSeed(
+        seedColor: skin.ink,
+        brightness: skin.brightness,
+      ).copyWith(
+        primary: skin.ink,
+        onPrimary: skin.onInk,
+        surface: skin.paper,
+        onSurface: skin.print,
+        onSurfaceVariant: skin.printSoft,
+        outline: skin.edge,
+        error: skin.late,
+      );
+  return ThemeData(
+    useMaterial3: true,
+    colorScheme: scheme,
+    fontFamily: skin.bodyFont,
+    scaffoldBackgroundColor: skin.paper,
+    extensions: [skin],
+    textSelectionTheme: TextSelectionThemeData(
+      cursorColor: skin.ink,
+      selectionHandleColor: skin.ink,
+      selectionColor: skin.ink.withValues(alpha: 0.3),
+    ),
+    snackBarTheme: SnackBarThemeData(
+      behavior: SnackBarBehavior.floating,
+      backgroundColor: skin.print,
+      contentTextStyle: skin.text(15, color: skin.paper),
+      actionTextColor: skin.paper,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+    ),
+    popupMenuTheme: PopupMenuThemeData(
+      color: skin.paper,
+      surfaceTintColor: Colors.transparent,
+      textStyle: skin.text(16),
+      shape: RoundedRectangleBorder(
+        side: BorderSide(color: skin.print, width: 1.5),
+        borderRadius: BorderRadius.circular(4),
+      ),
+    ),
+  );
+}

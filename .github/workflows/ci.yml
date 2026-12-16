@@ -29,9 +29,8 @@ jobs:
           cache: true
       - run: flutter pub get --enforce-lockfile
 
-      # Eski ekranlar Faz 2'de yeniden yazılınca kapsam bütün lib/ olacak.
       - name: Biçim
-        run: dart format --output=none --set-exit-if-changed lib/domain lib/data test
+        run: dart format --output=none --set-exit-if-changed lib test
 
       - name: Üretilen kod güncel mi
         run: |
