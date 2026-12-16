@@ -5,11 +5,13 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:provider/provider.dart';
 
 import '../data/db/app_db.dart';
+import '../data/backup_service.dart';
 import '../data/item_repository.dart';
 import '../data/note_repository.dart';
 import '../domain/day_clock.dart';
 import '../features/home_shell.dart';
 import 'actions.dart';
+import 'backups.dart';
 import 'settings.dart';
 import 'skin.dart';
 import 'today.dart';
@@ -19,12 +21,14 @@ class DailyFocusApp extends StatefulWidget {
     required this.db,
     required this.clock,
     required this.settings,
+    this.backupFiles = const DeviceBackupFiles(),
     super.key,
   });
 
   final AppDb db;
   final DayClock clock;
   final Settings settings;
+  final BackupFiles backupFiles;
 
   @override
   State<DailyFocusApp> createState() => _DailyFocusAppState();
@@ -35,6 +39,11 @@ class _DailyFocusAppState extends State<DailyFocusApp> {
   late final _items = ItemRepository(widget.db, widget.clock);
   late final _notes = NoteRepository(widget.db, widget.clock);
   late final _today = Today(widget.clock);
+  late final _backups = Backups(
+    BackupService(widget.db),
+    widget.backupFiles,
+    widget.settings,
+  );
   late final _actions = AppActions(_items, _today, _messenger);
 
   @override
@@ -56,6 +65,7 @@ class _DailyFocusAppState extends State<DailyFocusApp> {
       Provider.value(value: _items),
       Provider.value(value: _notes),
       Provider.value(value: _actions),
+      Provider.value(value: _backups),
       ChangeNotifierProvider.value(value: _today),
       ChangeNotifierProvider.value(value: widget.settings),
     ],

@@ -294,7 +294,7 @@ class InkAction extends StatelessWidget {
   const InkAction(this.label, {required this.onPressed, super.key});
 
   final String label;
-  final VoidCallback onPressed;
+  final VoidCallback? onPressed;
 
   @override
   Widget build(BuildContext context) {
@@ -324,7 +324,7 @@ class TextAction extends StatelessWidget {
 
   final String label;
   final String? semanticLabel;
-  final VoidCallback onPressed;
+  final VoidCallback? onPressed;
 
   @override
   Widget build(BuildContext context) {

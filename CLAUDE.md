@@ -11,6 +11,9 @@ Kişisel günlük plan uygulaması (Flutter, Türkçe, çevrimdışı). Kararlar
 ## Temalar
 Üç tema var: Ajanda, Odak, Ritim. Ajanda varsayılandır ve yalnız kullanıcı Ayarlar'dan değiştirir. Düğme ve sekme yerleri her temada aynıdır; renk, yazı tipi ve Bugün'ün üst kısmı değişir. Üst kısımlar `today_headers.dart` içinde. Yeni tema: `AppStyle`, `Skin.resolve`, üst kısım, Ayarlar'daki küçük resim. Onaylı taslak: `docs/tur1-ekler/taslak/uc-tema.html`.
 
+## Yedekleme
+`BackupService` dosyayı yazar ve geri yükler, `Backups` (lib/app) ekranın işlemlerini yapar. Dosya seçici `MainActivity.kt` içindeki `dailyfocus/backup_files` kanalıdır, yalnız Android. Geri yüklemeden önceki kayıtlar `onceki-kayitlar.sqlite` olarak saklanır. Tablo eklenince `_replaceFrom` listesine de eklenir.
+
 ## Komutlar
 - `flutter analyze`, `flutter test`, `dart format lib test`
 - Telefon için: `flutter build apk --debug --target-platform android-arm64`

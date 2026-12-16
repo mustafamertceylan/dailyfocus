@@ -27,6 +27,21 @@ class BackupException implements Exception {
   String toString() => 'BackupException(${error.name})';
 }
 
+/// Yedekteki kayıt sayıları; silinmiş olanlar sayılmaz.
+class BackupContent {
+  const BackupContent({
+    required this.tasks,
+    required this.habits,
+    required this.goals,
+    required this.notes,
+  });
+
+  final int tasks;
+  final int habits;
+  final int goals;
+  final int notes;
+}
+
 /// Tek dosyalık, **şifresiz** yedek (D25).
 class BackupService {
   BackupService(this._db);
@@ -51,6 +66,34 @@ class BackupService {
       await _replaceFrom(copy);
     } finally {
       await dir.delete(recursive: true);
+    }
+  }
+
+  /// [backup] geçerli bir yedekse içinde ne olduğunu söyler, değilse
+  /// [BackupException] atar.
+  BackupContent inspect(File backup) {
+    _validate(backup);
+    try {
+      final db = sqlite.sqlite3.open(
+        backup.path,
+        mode: sqlite.OpenMode.readOnly,
+      );
+      try {
+        int count(String from) =>
+            db.select('SELECT COUNT(*) FROM $from').first.values.first! as int;
+        int items(String type) =>
+            count("items WHERE deleted_day IS NULL AND type = '$type'");
+        return BackupContent(
+          tasks: items('task'),
+          habits: items('habit'),
+          goals: items('goal'),
+          notes: count('day_notes'),
+        );
+      } finally {
+        db.close();
+      }
+    } on sqlite.SqliteException {
+      throw const BackupException(BackupError.unreadable);
     }
   }
 

@@ -3,9 +3,11 @@ import 'package:provider/provider.dart';
 
 import '../app/settings.dart';
 import '../app/skin.dart';
+import '../app/today.dart';
 import '../ui/chrome.dart';
 import '../ui/controls.dart';
 import '../ui/paper.dart';
+import 'backup_screen.dart';
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
@@ -49,6 +51,19 @@ class SettingsScreen extends StatelessWidget {
                   style: soft,
                 ),
               ],
+            ),
+          ),
+          const SectionTitle('Kayıtlar', indent: 16),
+          ListTile(
+            title: Text('Yedekleme', style: skin.text(16)),
+            subtitle: Text(
+              lastBackupText(settings.lastBackup, context.watch<Today>().day),
+              style: soft,
+            ),
+            trailing: Icon(Icons.chevron_right, color: skin.printSoft),
+            shape: Border(bottom: BorderSide(color: skin.rule)),
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => const BackupScreen()),
             ),
           ),
           ListTile(
