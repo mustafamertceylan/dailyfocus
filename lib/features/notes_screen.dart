@@ -109,8 +109,8 @@ class _NoteRow extends StatelessWidget {
                       alignment: Alignment.center,
                       decoration: isToday
                           ? BoxDecoration(
-                              color: skin.mark,
-                              borderRadius: BorderRadius.circular(5),
+                              color: skin.spark,
+                              borderRadius: skin.sparkShape,
                             )
                           : null,
                       child: Text(
@@ -118,7 +118,7 @@ class _NoteRow extends StatelessWidget {
                         textScaler: TextScaler.noScaling,
                         style: skin.heading(
                           26,
-                          color: isToday ? skin.onMark : null,
+                          color: isToday ? skin.onSpark : null,
                         ),
                       ),
                     ),

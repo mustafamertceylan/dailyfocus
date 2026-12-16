@@ -156,20 +156,24 @@ class _PlanRowState extends State<PlanRow> {
     );
 
     final content = DecoratedBox(
-      decoration: bottomRule(context, color: skin.paper),
+      decoration: bottomRule(context, color: skin.paper, indent: textX),
       child: row,
     );
-    if (!open) return content;
+    // Sarmal kapalı satırda da durur: kalksa kutu baştan kurulur, işaretin
+    // çizilişi görünmezdi.
     return Semantics(
       customSemanticsActions: {
         if (canMove)
           const CustomSemanticsAction(label: 'Yarına al'): () =>
               actions.moveTo(item, today.day.next),
-        const CustomSemanticsAction(label: 'Sil'): () => actions.delete(item),
+        if (open)
+          const CustomSemanticsAction(label: 'Sil'): () => actions.delete(item),
       },
       child: Dismissible(
         key: ValueKey('swipe-${item.id}'),
-        direction: canMove
+        direction: !open
+            ? DismissDirection.none
+            : canMove
             ? DismissDirection.horizontal
             : DismissDirection.endToStart,
         background: _SwipeHint(
@@ -366,7 +370,7 @@ class _HabitRowState extends State<HabitRow> {
     final count = week.count + (done ? 1 : 0) - (habit.isDoneOn(day) ? 1 : 0);
     return Container(
       constraints: const BoxConstraints(minHeight: 58),
-      decoration: bottomRule(context, color: skin.paper),
+      decoration: bottomRule(context, color: skin.paper, indent: textX),
       child: Row(
         children: [
           Semantics(
@@ -453,7 +457,7 @@ class _HabitRowState extends State<HabitRow> {
   Widget _dot(Skin skin, Day date, {required bool done}) => SizedBox(
     width: miniDayWidth,
     child: Center(
-      child: date > widget.day
+      child: date > widget.day || !(done || widget.habit.isActiveOn(date))
           ? CircleAvatar(radius: 1.5, backgroundColor: skin.edge)
           : Container(
               width: 14,

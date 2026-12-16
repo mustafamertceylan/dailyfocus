@@ -109,7 +109,9 @@ class WeekScreen extends StatelessWidget {
                     builder: (context, day) => _DayPage(day, onAdd: onAdd),
                   ),
                   const SizedBox(height: 28),
-                  _WeekSummary(view, selected: selected, today: today),
+                  if (view.habits.isNotEmpty ||
+                      view.days.any((d) => d.progress.total > 0))
+                    _WeekSummary(view, selected: selected, today: today),
                   const SizedBox(height: 32),
                 ],
               ),
@@ -121,9 +123,8 @@ class WeekScreen extends StatelessWidget {
   }
 }
 
-const int _maxBlocks = 6;
-
-/// Gün sütunu: her iş bir blok, biten dolu.
+/// Şeritte bir gün: adı, tarihi ve planı varsa ince ilerleme çizgisi. Sayılar
+/// seçili günün sayfasında yazar.
 class _DayTab extends StatelessWidget {
   const _DayTab(
     this.summary, {
@@ -143,10 +144,6 @@ class _DayTab extends StatelessWidget {
     final day = summary.day;
     final progress = summary.progress;
     final soft = selected ? skin.print : skin.onCoverSoft;
-    final blocks = progress.total.clamp(0, _maxBlocks);
-    final filled = progress.total == 0
-        ? 0
-        : (progress.done * blocks / progress.total).round();
     return Semantics(
       button: true,
       selected: selected,
@@ -157,67 +154,60 @@ class _DayTab extends StatelessWidget {
       onTap: onTap,
       excludeSemantics: true,
       child: Material(
-        color: selected ? skin.paper : skin.coverDeep,
+        color: selected ? skin.paper : skin.cover,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(skin.corner)),
+        clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: onTap,
-          child: Container(
-            height: 146,
-            padding: const EdgeInsets.only(bottom: 7),
-            decoration: BoxDecoration(
-              border: Border(left: BorderSide(color: skin.cover)),
-            ),
+          child: SizedBox(
+            height: 84,
             child: Column(
-              mainAxisAlignment: MainAxisAlignment.end,
+              mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                for (var i = blocks - 1; i >= 0; i--)
-                  Container(
-                    width: 26,
-                    height: 8,
-                    margin: const EdgeInsets.only(bottom: 2),
-                    decoration: BoxDecoration(
-                      color: i < filled ? soft : null,
-                      border: Border.all(color: soft, width: 1.4),
-                      borderRadius: BorderRadius.circular(2),
-                    ),
-                  ),
-                const SizedBox(height: 4),
                 Text(
                   weekdayShort[day.weekday - 1],
                   textScaler: TextScaler.noScaling,
                   style: skin.text(13, color: soft, height: 1.2),
                 ),
                 Container(
-                  width: 37,
-                  margin: const EdgeInsets.symmetric(vertical: 2),
+                  width: 36,
+                  margin: const EdgeInsets.symmetric(vertical: 4),
                   alignment: Alignment.center,
                   decoration: isToday
                       ? BoxDecoration(
-                          color: skin.mark,
-                          borderRadius: const BorderRadius.only(
-                            topLeft: Radius.circular(3),
-                            topRight: Radius.circular(8),
-                            bottomRight: Radius.circular(4),
-                            bottomLeft: Radius.circular(9),
-                          ),
+                          color: skin.spark,
+                          borderRadius: skin.sparkShape,
                         )
                       : null,
                   child: Text(
                     '${day.date}',
                     textScaler: TextScaler.noScaling,
                     style: skin.heading(
-                      26,
+                      24,
                       color: isToday
-                          ? skin.onMark
+                          ? skin.onSpark
                           : selected
                           ? skin.print
                           : skin.onCover,
                     ),
                   ),
                 ),
-                Text(
-                  progress.total == 0 ? '–' : '$progress',
-                  textScaler: TextScaler.noScaling,
-                  style: skin.text(13, color: soft, height: 1.2),
+                SizedBox(
+                  width: 24,
+                  height: 4,
+                  child: progress.total == 0
+                      ? null
+                      : ClipRRect(
+                          borderRadius: BorderRadius.circular(2),
+                          child: ColoredBox(
+                            color: soft.withValues(alpha: .35),
+                            child: FractionallySizedBox(
+                              alignment: Alignment.centerLeft,
+                              widthFactor: progress.done / progress.total,
+                              child: ColoredBox(color: soft),
+                            ),
+                          ),
+                        ),
                 ),
               ],
             ),
@@ -335,13 +325,14 @@ class _WeekSummary extends StatelessWidget {
     final skin = Skin.of(context);
     final progress = view.progressToDate;
     final planned = view.days.fold(0, (sum, day) => sum + day.progress.total);
+    final slipped = view.slips == 0 ? '' : ' · ${view.slips} kez sarktı';
     final text = view.week > today
         ? (planned == 0 ? 'Plan yok' : '$planned iş planlı')
         : progress.total == 0
         ? 'Kayıt yok'
         : view.week == today.monday
-        ? 'Bugüne kadar $progress bitti'
-        : '$progress bitti';
+        ? 'Bugüne kadar $progress bitti$slipped'
+        : '$progress bitti$slipped';
     return Container(
       decoration: BoxDecoration(
         border: Border(top: BorderSide(color: skin.print, width: 1.5)),
@@ -376,7 +367,11 @@ class _HabitWeekRow extends StatelessWidget {
     final skin = Skin.of(context);
     final status = switch (week.status) {
       HabitWeekStatus.met => 'tuttu',
-      HabitWeekStatus.ongoing => '${week.target - week.count} kaldı',
+      HabitWeekStatus.ongoing when habit.canStillMeet(week, today: today) =>
+        '${week.target - week.count} kaldı',
+      HabitWeekStatus.ongoing when habit.item.startDay.monday == week.week =>
+        'ilk hafta',
+      HabitWeekStatus.ongoing => 'bu hafta yetişmez',
       HabitWeekStatus.missed => 'tutmadı',
       HabitWeekStatus.notEvaluated => 'yarım hafta',
     };
@@ -461,10 +456,16 @@ class HabitCells extends StatelessWidget {
       color: day == selected ? skin.paperSoft : Colors.transparent,
       builder: (done, enabled) => enabled || done
           ? Container(
-              width: 26,
-              height: 26,
+              width: skin.style == AppStyle.ritim ? 34 : 26,
+              height: skin.style == AppStyle.ritim ? 34 : 26,
               decoration: BoxDecoration(
-                shape: BoxShape.circle,
+                borderRadius: BorderRadius.circular(
+                  skin.style == AppStyle.ajanda
+                      ? 13
+                      : skin.style == AppStyle.odak
+                      ? 7
+                      : 10,
+                ),
                 color: done ? skin.ink : null,
                 border: Border.all(
                   color: done ? skin.ink : skin.edge,

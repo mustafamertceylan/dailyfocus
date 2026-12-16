@@ -78,6 +78,7 @@ class WeekView {
     required this.week,
     required this.days,
     required this.progressToDate,
+    required this.slips,
     required this.habits,
   });
 
@@ -90,12 +91,22 @@ class WeekView {
     final days = [
       for (var i = 0; i < 7; i++) DaySummary.of(week.plus(i), plans),
     ];
+    final past = days.map((s) => s.day).where((day) => day <= today).toList();
+    var done = 0, total = 0, slips = 0;
+    for (final record in plans) {
+      final counted = past.where(record.countsOn);
+      if (counted.isEmpty) continue;
+      total++;
+      if (past.any(record.isDoneOn)) done++;
+      slips += counted
+          .where((day) => record.moves[day]?.kind == MoveKind.missed)
+          .length;
+    }
     return WeekView(
       week: week,
       days: days,
-      progressToDate: days
-          .where((summary) => summary.day <= today)
-          .fold(const Progress(0, 0), (sum, s) => sum + s.progress),
+      progressToDate: Progress(done, total),
+      slips: slips,
       habits: [
         if (week <= today)
           for (final habit in habits)
@@ -108,9 +119,11 @@ class WeekView {
   final Day week;
   final List<DaySummary> days;
 
-  /// Haftanın bugüne kadarki günlerinin toplamı; günlük yüzdelerin ortalaması
-  /// değildir.
+  /// Haftanın bugüne kadarki işleri. Birkaç güne sarkan iş bir kez sayılır.
   final Progress progressToDate;
+
+  /// İşlerin yapılmadan ertesi güne kalma sayısı.
+  final int slips;
 
   final List<({HabitRecord habit, HabitWeek result})> habits;
 }

@@ -86,6 +86,8 @@ void main() {
     await tester.tap(find.text('Ayarlar'));
     await settle(tester);
     await tester.scrollUntilVisible(find.text('Yedekleme'), 100);
+    await tester.ensureVisible(find.text('Yedekleme'));
+    await settle(tester);
     await tester.tap(find.text('Yedekleme'));
     await settle(tester);
   }
@@ -110,12 +112,17 @@ void main() {
     expect(files.savedName, 'DailyFocus-yedek-2026-12-15.sqlite');
     expect(find.text('Yedek kaydedildi'), findsOneWidget);
     expect(find.text('Son yedek: Bugün'), findsOneWidget);
-    expect(find.text('Önceki kayıtlara dön'), findsNothing);
+    expect(find.text('Bu kayıtlara dön'), findsNothing);
     final reopened = Settings(await SharedPreferences.getInstance());
     expect(reopened.lastBackup, app.now);
 
     await tester.runAsync(() => app.task('Yeni'));
     files.choice = files.saved;
+    // Bildirim düğmenin üstünden kalksın.
+    await tester.pump(const Duration(seconds: 5));
+    await settle(tester);
+    await tester.ensureVisible(find.text('Yedek dosyası seç'));
+    await settle(tester);
     await tester.tap(find.text('Yedek dosyası seç'));
     await settle(tester);
     expect(find.textContaining('Yedekte 1 görev, 1 not var'), findsOneWidget);
@@ -133,18 +140,43 @@ void main() {
     await tester.pump(const Duration(seconds: 5));
     await settle(tester);
     await tester.scrollUntilVisible(
-      find.text('Önceki kayıtlara dön'),
+      find.text('Bu kayıtlara dön'),
       100,
       scrollable: find.byType(Scrollable).last,
     );
     await settle(tester);
-    await tester.tap(find.text('Önceki kayıtlara dön'));
+    await tester.tap(find.text('Bu kayıtlara dön'));
     await settle(tester);
     await tester.tap(find.text('Geri yükle').last);
     await settle(tester);
     expect(await tasks(tester), unorderedEquals(['Eski', 'Yeni']));
     expect(files.dir.listSync().length, 2, reason: 'artık dosya kalmaz');
     await stop(tester);
+  });
+
+  test('art arda geri yüklemeler ilk kayıtları ezmez', () async {
+    final backups = Backups(BackupService(app.db), files, settings);
+    Future<bool> yes(BackupCandidate _) async => true;
+    Future<List<String>> now() async => titles((await app.view(d15)).tasks);
+    final service = BackupService(app.db);
+    final empty = File(p.join(files.dir.path, 'bos.db'));
+    await service.export(empty);
+    await app.task('Gerçek');
+    files.choice = empty;
+    for (var i = 0; i < 3; i++) {
+      await backups.pickAndRestore(yes);
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+    }
+    expect(await now(), isEmpty);
+    final kept = await backups.previous;
+    expect(kept.map((r) => r.backup.content.tasks), [0, 0, 1]);
+
+    await backups.restorePrevious(kept.last, yes);
+    expect(await now(), ['Gerçek']);
+    expect(await backups.previous, hasLength(3));
+
+    await backups.pickAndRestore(yes);
+    expect(await backups.previous, hasLength(3), reason: 'en eskisi silinir');
   });
 
   testWidgets('yanlış dosya reddedilir, kayıtlar durur', (tester) async {

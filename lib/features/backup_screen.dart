@@ -44,7 +44,7 @@ class BackupScreen extends StatefulWidget {
 class _BackupScreenState extends State<BackupScreen> {
   late final _backups = context.read<Backups>();
   bool _busy = false;
-  DateTime? _previousAt;
+  List<PreviousRecords> _previous = const [];
 
   @override
   void initState() {
@@ -53,8 +53,8 @@ class _BackupScreenState extends State<BackupScreen> {
   }
 
   Future<void> _loadPrevious() async {
-    final at = await _backups.previousSavedAt;
-    if (mounted) setState(() => _previousAt = at);
+    final previous = await _backups.previous;
+    if (mounted) setState(() => _previous = previous);
   }
 
   Future<void> _run(
@@ -108,7 +108,9 @@ class _BackupScreenState extends State<BackupScreen> {
         backgroundColor: skin.paper,
         surfaceTintColor: Colors.transparent,
         scrollable: true,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(skin.corner),
+        ),
         title: Text('Kayıtlar değişsin mi?', style: skin.heading(22)),
         content: Text(
           '${backup.name.isEmpty ? '' : '${backup.name}\n\n'}'
@@ -139,7 +141,6 @@ class _BackupScreenState extends State<BackupScreen> {
     final skin = Skin.of(context);
     final today = context.watch<Today>().day;
     final last = context.watch<Settings>().lastBackup;
-    final previous = _previousAt;
     final soft = skin.text(14, color: skin.printSoft);
 
     Widget section(List<Widget> children) => Container(
@@ -153,7 +154,6 @@ class _BackupScreenState extends State<BackupScreen> {
 
     return OverPage(
       title: 'Yedekleme',
-      closeLabel: 'Tamam',
       child: ListView(
         children: [
           const SectionTitle('Yedek al', indent: 16),
@@ -193,32 +193,44 @@ class _BackupScreenState extends State<BackupScreen> {
                 side: BorderSide(color: skin.edge, width: 1.5),
                 textStyle: skin.text(16, weight: FontWeight.w600),
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(8),
+                  borderRadius: BorderRadius.circular(skin.corner),
                 ),
               ),
               child: const Text('Yedek dosyası seç'),
             ),
           ]),
-          if (previous != null) ...[
+          if (_previous.isNotEmpty) ...[
             const SectionTitle('Önceki kayıtlar', indent: 16),
             section([
               Text(
-                'Son geri yüklemeden önceki kayıtların saklanıyor '
-                '(${relativeDay(Day.of(previous), today)}, '
-                '${TimeOfDay.fromDateTime(previous).format(context)}).',
+                'Son üç geri yüklemeden önceki kayıtların burada saklanır.',
                 style: soft,
               ),
-              const SizedBox(height: 6),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: TextAction(
-                  'Önceki kayıtlara dön',
-                  onPressed: _busy
-                      ? null
-                      : () => _restore(_backups.restorePrevious),
-                ),
-              ),
             ]),
+            for (final records in _previous)
+              section([
+                Text(
+                  '${relativeDay(Day.of(records.savedAt), today)}, '
+                  '${TimeOfDay.fromDateTime(records.savedAt).format(context)}',
+                  style: skin.text(16, weight: FontWeight.w500),
+                ),
+                Text(_contentText(records.backup.content), style: soft),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: Transform.translate(
+                    offset: const Offset(-12, 0),
+                    child: TextAction(
+                      'Bu kayıtlara dön',
+                      onPressed: _busy
+                          ? null
+                          : () => _restore(
+                              (confirm) =>
+                                  _backups.restorePrevious(records, confirm),
+                            ),
+                    ),
+                  ),
+                ),
+              ]),
           ],
         ],
       ),

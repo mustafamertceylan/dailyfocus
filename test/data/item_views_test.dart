@@ -56,6 +56,34 @@ void main() {
     expect(week.habits.single.result.status, HabitWeekStatus.met);
   });
 
+  test('günden güne sarkan iş haftada bir kez sayılır', () async {
+    final id = await app.addOn(d14, const ItemDraft(title: 'a'));
+    await app.items.move([id], d15);
+    app.goTo(d16);
+    await app.items.move([id], d16);
+    await app.items.complete(id, d16);
+    final week = await app.items.weekView(d16, today: d16);
+    expect(week.progressToDate, const Progress(1, 1));
+    expect(week.slips, 2);
+    expect(week.days.first.progress, const Progress(0, 1));
+  });
+
+  test('yeni alışkanlığın ilk haftası hedefe yetmeyebilir', () async {
+    for (final target in [6, 7]) {
+      await app.items.create(
+        ItemDraft(title: '$target', type: ItemType.habit, weeklyTarget: target),
+      );
+    }
+    final week = await app.items.weekView(d15, today: d15);
+    expect(
+      {
+        for (final (:habit, :result) in week.habits)
+          habit.item.title: habit.canStillMeet(result, today: d15),
+      },
+      {'6': true, '7': false},
+    );
+  });
+
   test('izlenen görünüm her yazmada yenilenir', () async {
     final expected = expectLater(
       app.items.watchDay(d15, today: d15).map((v) => v.summary.progress),

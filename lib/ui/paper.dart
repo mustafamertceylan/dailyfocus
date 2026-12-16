@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 
 import '../app/skin.dart';
 
@@ -10,9 +11,12 @@ const double textX = 68;
 
 /// Çizgili defter sayfası: içeriğin üstüne çift kenar çizgisini çizer.
 class RuledPage extends StatelessWidget {
-  const RuledPage({required this.children, super.key});
+  const RuledPage({required this.children, this.glide = false, super.key});
 
   final List<Widget> children;
+
+  /// Yeri değişen satırlar yeni yerlerine kayar.
+  final bool glide;
 
   @override
   Widget build(BuildContext context) {
@@ -21,9 +25,107 @@ class RuledPage extends StatelessWidget {
       foregroundPainter: skin.isNotebook ? _MarginPainter(skin.margin) : null,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: children,
+        children: glide
+            ? [
+                for (final child in children)
+                  _Glide(key: child.key, child: child),
+              ]
+            : children,
       ),
     );
+  }
+}
+
+/// Sütun içindeki yeri değişince çocuğunu eski yerinden yenisine kaydırır.
+class _Glide extends StatefulWidget {
+  const _Glide({required this.child, super.key});
+
+  final Widget child;
+
+  @override
+  State<_Glide> createState() => _GlideState();
+}
+
+class _GlideState extends State<_Glide> with SingleTickerProviderStateMixin {
+  late final _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 220),
+    value: 1,
+  );
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => _GlideBox(
+    _controller,
+    enabled: !MediaQuery.disableAnimationsOf(context),
+    child: widget.child,
+  );
+}
+
+class _GlideBox extends SingleChildRenderObjectWidget {
+  const _GlideBox(this.controller, {required this.enabled, super.child});
+
+  final AnimationController controller;
+  final bool enabled;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderGlide(controller, enabled: enabled);
+
+  @override
+  void updateRenderObject(BuildContext context, _RenderGlide renderObject) =>
+      renderObject.enabled = enabled;
+}
+
+class _RenderGlide extends RenderProxyBox {
+  _RenderGlide(this._controller, {required this.enabled});
+
+  final AnimationController _controller;
+  bool enabled;
+
+  /// Son çizilen yer ve oradan kalan mesafe.
+  double? _y;
+  double _from = 0;
+  bool _starting = false;
+
+  double get _left => _starting
+      ? _from
+      : _from * (1 - Curves.easeOutCubic.transform(_controller.value));
+
+  @override
+  void attach(PipelineOwner owner) {
+    super.attach(owner);
+    _controller.addListener(markNeedsPaint);
+  }
+
+  @override
+  void detach() {
+    _controller.removeListener(markNeedsPaint);
+    super.detach();
+  }
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    final y = (parentData! as BoxParentData).offset.dy;
+    final moved = _y == null ? 0.0 : _y! - y;
+    _y = y;
+    if (moved != 0 && enabled) {
+      _from = _left + moved;
+      if (!_starting) {
+        _starting = true;
+        // Çizim sırasında animasyon başlatılamaz.
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          _starting = false;
+          if (attached) _controller.forward(from: 0);
+        });
+      }
+    }
+    super.paint(context, offset + Offset(0, _left));
   }
 }
 
@@ -64,10 +166,50 @@ class BlankLines extends StatelessWidget {
       : const SizedBox(height: 32);
 }
 
-BoxDecoration bottomRule(BuildContext context, {Color? color}) => BoxDecoration(
-  color: color,
-  border: Border(bottom: BorderSide(color: Skin.of(context).rule)),
-);
+/// Satır çizgisi. Defter dışındaki temalarda [indent] kadar içeriden başlar.
+Decoration bottomRule(BuildContext context, {Color? color, double indent = 0}) {
+  final skin = Skin.of(context);
+  if (skin.isNotebook || indent == 0) {
+    return BoxDecoration(
+      color: color,
+      border: Border(bottom: BorderSide(color: skin.rule)),
+    );
+  }
+  return ShapeDecoration(color: color, shape: _IndentedRule(skin.rule, indent));
+}
+
+class _IndentedRule extends ShapeBorder {
+  const _IndentedRule(this.color, this.indent);
+
+  final Color color;
+  final double indent;
+
+  @override
+  EdgeInsetsGeometry get dimensions => const EdgeInsets.only(bottom: 1);
+
+  @override
+  Path getInnerPath(Rect rect, {TextDirection? textDirection}) =>
+      Path()..addRect(rect);
+
+  @override
+  Path getOuterPath(Rect rect, {TextDirection? textDirection}) =>
+      Path()..addRect(rect);
+
+  @override
+  void paint(Canvas canvas, Rect rect, {TextDirection? textDirection}) =>
+      canvas.drawRect(
+        Rect.fromLTRB(
+          rect.left + indent,
+          rect.bottom - 1,
+          rect.right,
+          rect.bottom,
+        ),
+        Paint()..color = color,
+      );
+
+  @override
+  ShapeBorder scale(double t) => this;
+}
 
 class SectionTitle extends StatelessWidget {
   const SectionTitle(
@@ -87,8 +229,10 @@ class SectionTitle extends StatelessWidget {
   Widget build(BuildContext context) {
     final skin = Skin.of(context);
     return Container(
-      padding: EdgeInsets.fromLTRB(indent, 11, 14, 4),
-      decoration: bottomRule(context),
+      padding: EdgeInsets.fromLTRB(indent, 22, 14, 6),
+      decoration: indent == textX
+          ? bottomRule(context, indent: textX)
+          : bottomRule(context),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [

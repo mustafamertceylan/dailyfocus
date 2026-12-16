@@ -84,11 +84,12 @@ class _EditScreenState extends State<EditScreen> with WidgetsBindingObserver {
   }
 
   /// Boş başlık kaydedilmez, eskisi korunur.
-  Future<void> _save() {
+  Future<bool> _save() async {
     final title = _title.text.trim();
+    final before = (_savedTitle, _savedDescription);
     if (title.isNotEmpty) _savedTitle = title;
     _savedDescription = _description.text.trim();
-    return _actions.run(
+    final ok = await _actions.run(
       () => _actions.items.updateDetails(
         _id,
         title: _savedTitle,
@@ -97,6 +98,12 @@ class _EditScreenState extends State<EditScreen> with WidgetsBindingObserver {
         isMandatory: _mandatory,
       ),
     );
+    // Yazılamayan metin kaydedilmiş sayılmaz, sonra yeniden denenir.
+    if (!ok) {
+      _savedTitle = before.$1;
+      _savedDescription = before.$2;
+    }
+    return ok;
   }
 
   Future<void> _delete(Item item) async {
@@ -105,6 +112,51 @@ class _EditScreenState extends State<EditScreen> with WidgetsBindingObserver {
     if (!mounted) return;
     Navigator.of(context).pop();
     await _actions.delete(item);
+  }
+
+  /// Alışkanlık silinince geçmişi de gider; önce bırakmayı önerir.
+  Future<void> _removeHabit(Item item) async {
+    final skin = Skin.of(context);
+    final archived = item.archivedDay != null;
+    final archive = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: skin.paper,
+        surfaceTintColor: Colors.transparent,
+        scrollable: true,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(skin.corner),
+        ),
+        title: Text(
+          archived ? 'Geçmişi de silinsin mi?' : 'Bırakmak mı, silmek mi?',
+          style: skin.heading(22),
+        ),
+        content: Text(
+          '${archived ? '' : 'Bırakırsan listenden çıkar, geçmişi Hafta '
+                    'sayfalarında kalır.\n\n'}'
+          'Silersen bütün geçmişi de gider.',
+          style: skin.text(16),
+        ),
+        actions: [
+          TextAction('Vazgeç', onPressed: () => Navigator.of(context).pop()),
+          TextAction(
+            'Tümüyle sil',
+            onPressed: () => Navigator.of(context).pop(false),
+          ),
+          if (!archived)
+            TextAction(
+              'Bırak',
+              onPressed: () => Navigator.of(context).pop(true),
+            ),
+        ],
+      ),
+    );
+    if (archive == null || !mounted) return;
+    if (!archive) return _delete(item);
+    await _flushText();
+    if (!mounted) return;
+    Navigator.of(context).pop();
+    await _actions.archive(item);
   }
 
   @override
@@ -134,7 +186,8 @@ class _EditScreenState extends State<EditScreen> with WidgetsBindingObserver {
     return OverPage(
       title: typeName(item.type),
       actions: [
-        ('Sil', () => _delete(item)),
+        ('Sil', () => item.type.isHabit ? _removeHabit(item) : _delete(item)),
+        if (item.archivedDay != null) ('Sürdür', () => _actions.resume(item)),
         if (record != null &&
             record.isOpen &&
             item.type == ItemType.task &&
@@ -248,9 +301,10 @@ class _EditScreenState extends State<EditScreen> with WidgetsBindingObserver {
         child: Segments<Priority>(
           options: {for (final p in Priority.values) p: priorityName(p)},
           selected: _priority,
-          onSelect: (priority) {
+          onSelect: (priority) async {
+            final before = _priority;
             setState(() => _priority = priority);
-            _save();
+            if (!await _save() && mounted) setState(() => _priority = before);
           },
         ),
       ),
@@ -261,9 +315,9 @@ class _EditScreenState extends State<EditScreen> with WidgetsBindingObserver {
           value: _mandatory,
           activeTrackColor: skin.ink,
           activeThumbColor: skin.onInk,
-          onChanged: (value) {
+          onChanged: (value) async {
             setState(() => _mandatory = value);
-            _save();
+            if (!await _save() && mounted) setState(() => _mandatory = !value);
           },
         ),
       ),

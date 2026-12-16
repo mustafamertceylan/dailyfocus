@@ -1,12 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Modify this file to customize your launch splash screen -->
+<!-- Açılış ekranı. Android 12 ve sonrasında sistem, values-v31'dekini gösterir. -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:drawable="@android:color/white" />
-
-    <!-- You can insert your own image assets here -->
-    <!-- <item>
-        <bitmap
-            android:gravity="center"
-            android:src="@mipmap/launch_image" />
-    </item> -->
+    <item android:drawable="@color/splash_background"/>
+    <item android:drawable="@drawable/splash_icon" android:gravity="center"/>
+    <item android:drawable="@drawable/splash_signature" android:gravity="bottom|center_horizontal" android:bottom="48dp"/>
 </layer-list>

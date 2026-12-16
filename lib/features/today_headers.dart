@@ -9,6 +9,7 @@ import '../domain/models.dart';
 import '../domain/plan.dart';
 import '../domain/views.dart';
 import '../ui/chrome.dart';
+import '../ui/controls.dart';
 import '../ui/format.dart';
 import '../ui/paper.dart';
 import '../ui/rows.dart';
@@ -40,7 +41,10 @@ class AjandaHeader extends StatelessWidget {
         ? 1.0
         : progress.total == 0
         ? 0.0
-        : (progress.done / progress.total).clamp(.05, 1.0);
+        : progress.done == 0
+        ? 0.0
+        // Kısa iz leke gibi durur; kesin ilerlemeyi alttaki cetvel gösterir.
+        : .5 + .5 * progress.done / progress.total;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -69,25 +73,31 @@ class AjandaHeader extends StatelessWidget {
             onTap: () => _openSummary(context),
             child: Stack(
               children: [
-                Positioned(
-                  left: 0,
-                  right: 0,
-                  bottom: 5,
-                  child: Highlighter(progress: fill),
-                ),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(14, 0, 12, 0),
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
-                      Text(
-                        '${day.date}',
-                        textScaler: TextScaler.noScaling,
-                        style: skin
-                            .heading(100, height: .88)
-                            .copyWith(letterSpacing: -3),
+                      // İz yalnız rakamların altında uzar; yazıya değmez.
+                      Stack(
+                        clipBehavior: Clip.none,
+                        children: [
+                          Positioned(
+                            left: -14,
+                            right: -2,
+                            bottom: 5,
+                            child: Highlighter(progress: fill),
+                          ),
+                          Text(
+                            '${day.date}',
+                            textScaler: TextScaler.noScaling,
+                            style: skin
+                                .heading(100, height: .88)
+                                .copyWith(letterSpacing: -3),
+                          ),
+                        ],
                       ),
-                      const SizedBox(width: 12),
+                      const SizedBox(width: 18),
                       Expanded(
                         child: Padding(
                           padding: const EdgeInsets.only(bottom: 10),
@@ -135,7 +145,7 @@ class AjandaHeader extends StatelessWidget {
             ),
           ),
         ),
-        _Ticks(progress.total),
+        _Ticks(progress.total, done: progress.done),
       ],
     );
   }
@@ -143,15 +153,16 @@ class AjandaHeader extends StatelessWidget {
 
 /// Cetvel: günün her işi için bir bölme.
 class _Ticks extends StatelessWidget {
-  const _Ticks(this.count);
+  const _Ticks(this.count, {required this.done});
 
   final int count;
+  final int done;
 
   @override
   Widget build(BuildContext context) {
     final line = BorderSide(color: Skin.of(context).print, width: 1.5);
     return Container(
-      height: 7,
+      height: 11,
       decoration: BoxDecoration(border: Border(top: line)),
       child: Row(
         children: [
@@ -159,6 +170,7 @@ class _Ticks extends StatelessWidget {
             Expanded(
               child: DecoratedBox(
                 decoration: BoxDecoration(
+                  color: i < done ? Skin.of(context).ink : null,
                   border: Border(
                     right: i == count - 1 ? BorderSide.none : line,
                   ),
@@ -271,8 +283,59 @@ class OdakHeader extends StatelessWidget {
             ],
           ),
         ),
-        _Plate(view, next, key: ValueKey(next?.item.id)),
+        _NextSwitcher(child: _Plate(view, next, key: ValueKey(next?.item.id))),
       ],
+    );
+  }
+}
+
+/// Biten iş yukarı çıkar, sıradaki alttan gelir.
+class _NextSwitcher extends StatelessWidget {
+  const _NextSwitcher({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final duration = MediaQuery.disableAnimationsOf(context)
+        ? Duration.zero
+        : const Duration(milliseconds: 250);
+    return ClipRect(
+      child: AnimatedSize(
+        duration: duration,
+        curve: Curves.easeOutCubic,
+        alignment: Alignment.topCenter,
+        child: AnimatedSwitcher(
+          duration: duration,
+          switchInCurve: Curves.easeOutCubic,
+          switchOutCurve: Curves.easeInCubic,
+          layoutBuilder: (current, previous) => Stack(
+            alignment: Alignment.topCenter,
+            children: [
+              // Giden kart yer kaplamaz ve dokunulmaz.
+              for (final old in previous)
+                Positioned(
+                  top: 0,
+                  left: 0,
+                  right: 0,
+                  child: IgnorePointer(child: ExcludeSemantics(child: old)),
+                ),
+              ?current,
+            ],
+          ),
+          transitionBuilder: (card, animation) => FadeTransition(
+            opacity: animation,
+            child: SlideTransition(
+              position: Tween(
+                begin: Offset(0, card.key == child.key ? .4 : -.4),
+                end: Offset.zero,
+              ).animate(animation),
+              child: card,
+            ),
+          ),
+          child: child,
+        ),
+      ),
     );
   }
 }
@@ -442,6 +505,7 @@ class RitimHeader extends StatelessWidget {
       for (final record in [...view.tasks, ...view.goals])
         if (record.countsOn(today)) record,
     ]..sort(comparePlans);
+    final done = plans.where((record) => record.isDoneOn(today)).length;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -452,27 +516,18 @@ class RitimHeader extends StatelessWidget {
               _TopLine(view, size: 23, color: skin.onPlate),
               ExcludeSemantics(
                 child: Container(
-                  height: plans.isEmpty ? 10 : 40,
-                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  height: plans.isEmpty ? 10 : 26,
+                  padding: const EdgeInsets.fromLTRB(14, 2, 14, 14),
                   child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
-                      for (final record in plans)
+                      for (var i = 0; i < plans.length; i++)
                         Expanded(
                           child: Container(
-                            height: switch (record.item.priority) {
-                              Priority.high => 40,
-                              Priority.medium => 26,
-                              Priority.low => 15,
-                            },
+                            height: 10,
                             margin: const EdgeInsets.symmetric(horizontal: 2),
                             decoration: BoxDecoration(
-                              color: record.isDoneOn(today)
-                                  ? skin.barDone
-                                  : skin.bar,
-                              borderRadius: const BorderRadius.vertical(
-                                top: Radius.circular(6),
-                              ),
+                              color: i < done ? skin.barDone : skin.bar,
+                              borderRadius: BorderRadius.circular(5),
                             ),
                           ),
                         ),
@@ -483,7 +538,7 @@ class RitimHeader extends StatelessWidget {
             ],
           ),
         ),
-        if (view.habits.isNotEmpty) _HabitBoard(view),
+        _HabitBoard(view),
       ],
     );
   }
@@ -522,6 +577,37 @@ class _HabitBoard extends StatelessWidget {
                 ],
               ),
             ),
+            if (view.habits.isEmpty) ...[
+              const SizedBox(height: 8),
+              ExcludeSemantics(
+                child: Row(
+                  children: [
+                    for (var i = 0; i < 7; i++)
+                      Expanded(
+                        child: Container(
+                          height: 42,
+                          margin: const EdgeInsets.all(3),
+                          decoration: BoxDecoration(
+                            border: Border.all(
+                              color: i + 1 == today.weekday
+                                  ? skin.ink
+                                  : skin.rule,
+                              width: i + 1 == today.weekday ? 2.5 : 1.5,
+                            ),
+                            borderRadius: BorderRadius.circular(9),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              Center(
+                child: TextAction(
+                  'İlk alışkanlığını ekle',
+                  onPressed: () => showQuickAdd(context, day: today),
+                ),
+              ),
+            ],
             for (final habit in view.habits) ...[
               _BoardTitle(habit, today: today),
               Row(

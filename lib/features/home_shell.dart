@@ -103,8 +103,8 @@ class _CoverNav extends StatelessWidget {
                         padding: const EdgeInsets.only(bottom: 8),
                         child: Material(
                           color: index == selected ? skin.paper : skin.cover,
-                          borderRadius: const BorderRadius.vertical(
-                            bottom: Radius.circular(8),
+                          borderRadius: BorderRadius.vertical(
+                            bottom: Radius.circular(skin.corner),
                           ),
                           clipBehavior: Clip.antiAlias,
                           child: InkWell(
@@ -160,7 +160,7 @@ class _CoverNav extends StatelessWidget {
                             ? skin.coverDeep
                             : skin.cover,
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(8),
+                          borderRadius: BorderRadius.circular(skin.corner),
                         ),
                       ),
                     ),

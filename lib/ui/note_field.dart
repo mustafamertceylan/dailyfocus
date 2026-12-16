@@ -3,8 +3,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../app/actions.dart';
 import '../app/skin.dart';
-import '../data/note_repository.dart';
 import '../domain/day.dart';
 
 /// Bir günün notu; yazdıkça kendisi kaydeder.
@@ -31,18 +31,21 @@ class NoteField extends StatefulWidget {
 
 class _NoteFieldState extends State<NoteField> with WidgetsBindingObserver {
   late final _text = TextEditingController(text: widget.content);
-  late final _notes = context.read<NoteRepository>();
+  late final _actions = context.read<AppActions>();
   final _focus = FocusNode();
   Timer? _timer;
   bool _dirty = false;
   bool _saved = false;
+
+  /// Yazmaya başlamadan önceki metin; not boşaltılırsa geri alınabilsin.
+  late String _before = widget.content;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _focus.addListener(() {
-      if (!_focus.hasFocus) _save(allowEmpty: true);
+      _focus.hasFocus ? _before = _text.text : _save(allowEmpty: true);
     });
   }
 
@@ -72,16 +75,28 @@ class _NoteFieldState extends State<NoteField> with WidgetsBindingObserver {
   Future<void> _save({required bool allowEmpty}) async {
     _timer?.cancel();
     if (!_dirty || (!allowEmpty && _text.text.trim().isEmpty)) return;
+    final empty = _text.text.trim().isEmpty;
+    if (!await _write()) {
+      // Sonraki yazışta ya da ekrandan çıkarken yeniden denenir.
+      _dirty = true;
+    } else if (mounted && !_dirty && !empty) {
+      setState(() => _saved = true);
+    }
+  }
+
+  Future<bool> _write() {
     _dirty = false;
-    await _notes.save(widget.day, _text.text);
-    if (mounted && !_dirty) setState(() => _saved = true);
+    final text = _text.text;
+    return text.trim().isEmpty
+        ? _actions.clearNote(widget.day, before: _before)
+        : _actions.saveNote(widget.day, text);
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _timer?.cancel();
-    if (_dirty) unawaited(_notes.save(widget.day, _text.text));
+    if (_dirty) unawaited(_write());
     _text.dispose();
     _focus.dispose();
     super.dispose();

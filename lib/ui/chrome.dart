@@ -60,7 +60,7 @@ class OverPage extends StatelessWidget {
     required this.title,
     required this.child,
     this.actions = const [],
-    this.closeLabel = 'Bitti',
+    this.closeLabel = 'Tamam',
     super.key,
   });
 
@@ -76,7 +76,7 @@ class OverPage extends StatelessWidget {
     final skin = Skin.of(context);
     final button = skin.text(16, weight: FontWeight.w600);
     final shape = RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(8),
+      borderRadius: BorderRadius.circular(skin.corner),
     );
     return StatusBar(
       onCover: false,

@@ -371,6 +371,12 @@ class ItemRepository {
         });
       });
 
+  /// Bırakılmış alışkanlığı listeye geri alır.
+  Future<void> resumeHabit(String id) => _db.transaction(() async {
+    await _requireHabit(id);
+    await _updateItem(id, const ItemsCompanion(archivedDay: Value(null)));
+  });
+
   // ---- Kurallar ----
 
   Day _shownToday(Day? shown) {

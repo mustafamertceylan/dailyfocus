@@ -12,6 +12,7 @@ import '../domain/day_clock.dart';
 import '../features/home_shell.dart';
 import 'actions.dart';
 import 'backups.dart';
+import 'drafts.dart';
 import 'settings.dart';
 import 'skin.dart';
 import 'today.dart';
@@ -44,7 +45,7 @@ class _DailyFocusAppState extends State<DailyFocusApp> {
     widget.backupFiles,
     widget.settings,
   );
-  late final _actions = AppActions(_items, _today, _messenger);
+  late final _actions = AppActions(_items, _notes, _today, _messenger);
 
   @override
   void initState() {
@@ -66,6 +67,7 @@ class _DailyFocusAppState extends State<DailyFocusApp> {
       Provider.value(value: _notes),
       Provider.value(value: _actions),
       Provider.value(value: _backups),
+      Provider(create: (_) => Drafts()),
       ChangeNotifierProvider.value(value: _today),
       ChangeNotifierProvider.value(value: widget.settings),
     ],

@@ -20,7 +20,6 @@ class SettingsScreen extends StatelessWidget {
     final soft = skin.text(14, color: skin.printSoft);
     return OverPage(
       title: 'Ayarlar',
-      closeLabel: 'Tamam',
       child: ListView(
         children: [
           const SectionTitle('Tema', indent: 16),
@@ -208,10 +207,9 @@ class _Thumbnail extends CustomPainter {
         box(14, 66, 26, 3, skin.print);
       case AppStyle.ritim:
         box(0, 0, 62, 22, skin.plate);
-        box(5, 14, 12, 8, skin.barDone);
-        box(19, 9, 12, 13, skin.bar);
-        box(33, 16, 12, 6, skin.barDone);
-        box(47, 12, 11, 10, skin.bar);
+        box(5, 13, 16, 4, skin.barDone, 2);
+        box(23, 13, 16, 4, skin.bar, 2);
+        box(41, 13, 16, 4, skin.bar, 2);
         box(0, 22, 62, 30, skin.paperSoft);
         box(5, 27, 9, 9, skin.ink, 2);
         box(5, 39, 9, 9, skin.ink, 2);

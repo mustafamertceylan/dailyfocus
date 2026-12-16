@@ -106,6 +106,17 @@ class HabitRecord {
     );
   }
 
+  /// Süren haftanın kalan günleri hedefe yetiyor mu?
+  bool canStillMeet(HabitWeek week, {required Day today}) {
+    final left = [
+      for (var i = 0; i < 7; i++)
+        if (week.week.plus(i) case final day
+            when day >= today && isActiveOn(day) && !isDoneOn(day))
+          day,
+    ];
+    return week.count + left.length >= week.target;
+  }
+
   HabitStreak streak(Day today) {
     final archived = item.archivedDay;
     final last = archived != null && archived < today ? archived : today;

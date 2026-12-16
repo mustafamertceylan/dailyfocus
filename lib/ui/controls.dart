@@ -175,7 +175,7 @@ class Segments<T> extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
         border: Border.all(color: skin.edge, width: 1.5),
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(skin.corner),
       ),
       child: IntrinsicHeight(
         child: Row(
@@ -251,7 +251,9 @@ class FrequencyStepper extends StatelessWidget {
         fixedSize: const Size.square(48),
         foregroundColor: skin.print,
         side: BorderSide(color: skin.edge, width: 1.5),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(skin.corner),
+        ),
       ),
     );
     return Wrap(
@@ -306,7 +308,9 @@ class InkAction extends StatelessWidget {
         backgroundColor: skin.ink,
         foregroundColor: skin.onInk,
         textStyle: skin.text(16, weight: FontWeight.w600),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(skin.corner),
+        ),
       ),
       child: Text(label),
     );

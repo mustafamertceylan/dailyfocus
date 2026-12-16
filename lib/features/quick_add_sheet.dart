@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../app/drafts.dart';
 import '../app/skin.dart';
 import '../app/today.dart';
 import '../data/item_repository.dart';
@@ -34,7 +35,8 @@ class _QuickAdd extends StatefulWidget {
 }
 
 class _QuickAddState extends State<_QuickAdd> {
-  final _title = TextEditingController();
+  late final _drafts = context.read<Drafts>();
+  late final _title = TextEditingController(text: _drafts.sheet);
   final _focus = FocusNode();
   late Day _day = widget.day;
   Day? _goalDay;
@@ -85,6 +87,7 @@ class _QuickAddState extends State<_QuickAdd> {
         ),
         shownToday: today,
       );
+      _drafts.sheet = '';
       if (!mounted) return;
       setState(() {
         _title.clear();
@@ -98,6 +101,15 @@ class _QuickAddState extends State<_QuickAdd> {
       setState(() {
         _isError = true;
         _message = violationText(error.violation);
+      });
+    } catch (error, stack) {
+      FlutterError.reportError(
+        FlutterErrorDetails(exception: error, stack: stack),
+      );
+      if (!mounted) return;
+      setState(() {
+        _isError = true;
+        _message = saveFailedText;
       });
     } finally {
       _busy = false;
@@ -145,7 +157,8 @@ class _QuickAddState extends State<_QuickAdd> {
             focusNode: _focus,
             autofocus: true,
             onEditingComplete: _submit,
-            onChanged: (_) {
+            onChanged: (text) {
+              _drafts.sheet = text;
               if (_message.isNotEmpty) setState(() => _message = '');
             },
             maxLength: maxTitleLength,
@@ -220,7 +233,7 @@ class _QuickAddState extends State<_QuickAdd> {
                 side: BorderSide(color: skin.edge, width: 1.5),
                 textStyle: skin.text(15),
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(8),
+                  borderRadius: BorderRadius.circular(skin.corner),
                 ),
               ),
               child: Text(

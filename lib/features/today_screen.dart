@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../app/actions.dart';
+import '../app/drafts.dart';
 import '../app/skin.dart';
 import '../app/today.dart';
 import '../data/item_repository.dart';
@@ -44,30 +45,42 @@ class _TodayScreenState extends State<TodayScreen> {
                 bottom: false,
                 child: Material(
                   color: skin.paper,
-                  child: SingleChildScrollView(
-                    keyboardDismissBehavior:
-                        ScrollViewKeyboardDismissBehavior.onDrag,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        // Üst kısım görünüme göre değişen tek yerdir (S5).
-                        switch (skin.style) {
-                          AppStyle.ajanda => AjandaHeader(view),
-                          AppStyle.odak => OdakHeader(view),
-                          AppStyle.ritim => RitimHeader(view),
-                        },
-                        RuledPage(children: _rows(context, view)),
-                      ],
+                  child: LayoutBuilder(
+                    builder: (context, box) => SingleChildScrollView(
+                      keyboardDismissBehavior:
+                          ScrollViewKeyboardDismissBehavior.onDrag,
+                      child: ConstrainedBox(
+                        constraints: BoxConstraints(minHeight: box.maxHeight),
+                        child: Stack(
+                          children: [
+                            Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                // Üst kısım görünüme göre değişen tek yerdir (S5).
+                                switch (skin.style) {
+                                  AppStyle.ajanda => AjandaHeader(view),
+                                  AppStyle.odak => OdakHeader(view),
+                                  AppStyle.ritim => RitimHeader(view),
+                                },
+                                RuledPage(
+                                  glide: true,
+                                  children: _rows(context, view),
+                                ),
+                              ],
+                            ),
+                            Positioned(
+                              right: 0,
+                              bottom: 0,
+                              child: PageCorner(torn: isDayClosed(view)),
+                            ),
+                          ],
+                        ),
+                      ),
                     ),
                   ),
                 ),
               ),
             ),
-          ),
-          Positioned(
-            right: 0,
-            bottom: 0,
-            child: PageCorner(torn: isDayClosed(view)),
           ),
         ],
       ),
@@ -106,7 +119,8 @@ class _TodayScreenState extends State<TodayScreen> {
       ],
       const SectionTitle('Görevler'),
       for (final record in open) plan(record),
-      const _WriteLine(),
+      // Anahtar, çevresindeki satırlar değişince yazılanın silinmesini önler.
+      const _WriteLine(key: ValueKey('yazma-satiri')),
       for (final record in done) plan(record),
       if (view.habits.isNotEmpty && skin.style != AppStyle.ritim) ...[
         SectionTitle(
@@ -155,13 +169,20 @@ class _WeekLetters extends StatelessWidget {
               width: miniDayWidth,
               height: 18,
               alignment: Alignment.center,
-              color: index + 1 == weekday ? skin.mark : null,
+              decoration: index + 1 == weekday
+                  ? BoxDecoration(
+                      color: skin.spark,
+                      borderRadius: BorderRadius.circular(
+                        skin.isNotebook ? 2 : 6,
+                      ),
+                    )
+                  : null,
               child: Text(
                 letter,
                 textScaler: TextScaler.noScaling,
                 style: skin.text(
                   12,
-                  color: index + 1 == weekday ? skin.onMark : skin.printSoft,
+                  color: index + 1 == weekday ? skin.onSpark : skin.printSoft,
                   weight: index + 1 == weekday
                       ? FontWeight.w600
                       : FontWeight.w400,
@@ -191,7 +212,7 @@ class _MoreRow extends StatelessWidget {
         onTap: onTap,
         child: Container(
           constraints: const BoxConstraints(minHeight: 48),
-          decoration: bottomRule(context),
+          decoration: bottomRule(context, indent: textX),
           padding: const EdgeInsets.fromLTRB(textX, 6, 16, 6),
           child: Row(
             children: [
@@ -212,14 +233,15 @@ class _MoreRow extends StatelessWidget {
 
 /// Listenin sonundaki boş satır: yaz, Enter'a bas, bugüne eklensin.
 class _WriteLine extends StatefulWidget {
-  const _WriteLine();
+  const _WriteLine({super.key});
 
   @override
   State<_WriteLine> createState() => _WriteLineState();
 }
 
 class _WriteLineState extends State<_WriteLine> {
-  final _text = TextEditingController();
+  late final _drafts = context.read<Drafts>();
+  late final _text = TextEditingController(text: _drafts.line);
   final _focus = FocusNode();
 
   @override
@@ -240,7 +262,9 @@ class _WriteLineState extends State<_WriteLine> {
         shownToday: today,
       ),
     );
-    if (!ok || !mounted) return;
+    if (!ok) return;
+    if (_drafts.line == title) _drafts.line = '';
+    if (!mounted) return;
     _text.clear();
     _focus.requestFocus();
   }
@@ -249,11 +273,12 @@ class _WriteLineState extends State<_WriteLine> {
   Widget build(BuildContext context) {
     final skin = Skin.of(context);
     return Container(
-      decoration: bottomRule(context),
+      decoration: bottomRule(context, indent: textX),
       padding: const EdgeInsets.only(left: textX, right: 12),
       child: TextField(
         controller: _text,
         focusNode: _focus,
+        onChanged: (text) => _drafts.line = text,
         onEditingComplete: _submit,
         maxLength: maxTitleLength,
         textInputAction: TextInputAction.done,

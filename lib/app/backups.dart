@@ -43,6 +43,14 @@ class BackupCandidate {
   final BackupContent content;
 }
 
+/// Bir geri yüklemeden önce telefonda duran kayıtlar.
+class PreviousRecords {
+  const PreviousRecords(this.backup, this.savedAt);
+
+  final BackupCandidate backup;
+  final DateTime savedAt;
+}
+
 /// Yedekleme ekranının işlemleri (D25).
 class Backups {
   Backups(this._service, this._files, this._settings);
@@ -75,19 +83,33 @@ class Backups {
     );
   });
 
-  /// Son geri yüklemeden önceki kayıtların saklandığı an; yoksa null.
-  Future<DateTime?> get previousSavedAt async {
-    final file = await _previous;
-    return file.existsSync() ? file.lastModifiedSync() : null;
+  /// Geri yüklemelerden önce saklanan kayıtlar, en yenisi başta.
+  Future<List<PreviousRecords>> get previous async {
+    final result = <PreviousRecords>[];
+    for (final file in await _previousFiles) {
+      try {
+        result.add(
+          PreviousRecords(
+            BackupCandidate(file, '', _service.inspect(file)),
+            file.lastModifiedSync(),
+          ),
+        );
+      } on BackupException {
+        continue;
+      }
+    }
+    return result;
   }
 
-  /// Son geri yüklemeden önceki kayıtlara döner. Şimdikiler onların yerine
-  /// saklanır, yani bu da geri alınabilir.
+  /// Saklanan kayıtlara döner. Şimdikiler onların yerine saklanır, yani bu da
+  /// geri alınabilir.
   Future<bool> restorePrevious(
+    PreviousRecords records,
     Future<bool> Function(BackupCandidate backup) confirm,
   ) async {
-    final file = await _previous;
-    return _restore(BackupCandidate(file, '', _service.inspect(file)), confirm);
+    if (!await _restore(records.backup, confirm)) return false;
+    await records.backup.file.delete();
+    return true;
   }
 
   Future<bool> _restore(
@@ -95,22 +117,47 @@ class Backups {
     Future<bool> Function(BackupCandidate backup) confirm,
   ) async {
     if (!await confirm(backup)) return false;
-    final previous = await _previous;
-    // Eski kopya, yenisi ve aktarım tamamlanmadan silinmez.
-    final fresh = File('${previous.path}.yeni');
-    if (fresh.existsSync()) await fresh.delete();
+    final stamp = DateTime.now().microsecondsSinceEpoch;
+    final kept = File(
+      p.join((await _files.private).path, '$_previousName-$stamp.sqlite'),
+    );
+    // Aktarım bitmeden listeye girmez.
+    final fresh = File('${kept.path}.yeni');
     try {
       await _service.restore(backup.file, safetyCopy: fresh);
     } catch (_) {
       if (fresh.existsSync()) await fresh.delete();
       rethrow;
     }
-    await fresh.rename(previous.path);
+    await fresh.rename(kept.path);
+    // Az önce geri yüklenen kopyayı çağıran siler; sayıya girmez.
+    final others = (await _previousFiles).where(
+      (file) => file.path != backup.file.path,
+    );
+    for (final old in others.skip(_previousLimit)) {
+      await old.delete();
+    }
     return true;
   }
 
-  Future<File> get _previous async =>
-      File(p.join((await _files.private).path, 'onceki-kayitlar.sqlite'));
+  static const _previousName = 'onceki-kayitlar';
+  static const _previousLimit = 3;
+
+  Future<List<File>> get _previousFiles async {
+    final files = [
+      for (final entry in (await _files.private).listSync())
+        if (entry is File &&
+            p.basename(entry.path).startsWith(_previousName) &&
+            entry.path.endsWith('.sqlite'))
+          entry,
+    ];
+    final times = {for (final f in files) f.path: f.lastModifiedSync()};
+    return files..sort((a, b) {
+      // Dosya zamanı saniyeliktir; eşitse adındaki damga belirler.
+      final byTime = times[b.path]!.compareTo(times[a.path]!);
+      return byTime != 0 ? byTime : b.path.compareTo(a.path);
+    });
+  }
 
   Future<T> _withTemp<T>(Future<T> Function(Directory dir) action) async {
     final dir = await Directory.systemTemp.createTemp('dailyfocus_yedek');

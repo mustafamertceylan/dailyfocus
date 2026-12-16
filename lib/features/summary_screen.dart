@@ -47,7 +47,7 @@ class _SummaryScreenState extends State<SummaryScreen> {
         open: () => items.watchDay(today, today: today),
         builder: (context, view) {
           _shownHabits.addAll([for (final h in view.unmarkedHabits) h.item.id]);
-          final remaining = [...view.overdue, ...view.remaining];
+          final remaining = [...view.remaining, ...view.overdue];
           final habits = view.habits.where(
             (habit) => _shownHabits.contains(habit.item.id),
           );
@@ -66,22 +66,30 @@ class _SummaryScreenState extends State<SummaryScreen> {
                       if (isDayClosed(view))
                         _ClosedHeader(view)
                       else
-                        _OpenHeader(view, waiting: remaining.length),
+                        _OpenHeader(view),
                       _Priorities(view),
                       RuledPage(
                         children: [
-                          if (remaining.isNotEmpty) ...[
-                            const SectionTitle('Kalanlar'),
-                            for (final record in remaining)
-                              PlanRow(
-                                record,
-                                day: today,
-                                kind: record.item.type == ItemType.goal
-                                    ? RowKind.goal
-                                    : RowKind.closing,
-                                key: ValueKey(record.item.id),
-                              ),
-                          ],
+                          for (final (title, color, records) in [
+                            ('Bugünden kalan', null, view.remaining),
+                            (
+                              'Geçmişten kalan',
+                              Skin.of(context).late,
+                              view.overdue,
+                            ),
+                          ])
+                            if (records.isNotEmpty) ...[
+                              SectionTitle(title, color: color),
+                              for (final record in records)
+                                PlanRow(
+                                  record,
+                                  day: today,
+                                  kind: record.item.type == ItemType.goal
+                                      ? RowKind.goal
+                                      : RowKind.closing,
+                                  key: ValueKey(record.item.id),
+                                ),
+                            ],
                         ],
                       ),
                       if (movable.length > 1)
@@ -125,17 +133,21 @@ class _SummaryScreenState extends State<SummaryScreen> {
                               ),
                             ),
                           ),
-                          const BlankLines(count: 2),
+                          Stack(
+                            children: [
+                              const BlankLines(count: 2),
+                              Positioned(
+                                right: 0,
+                                bottom: 0,
+                                child: PageCorner(torn: isDayClosed(view)),
+                              ),
+                            ],
+                          ),
                         ],
                       ),
                     ],
                   ),
                 ),
-              ),
-              Positioned(
-                right: 0,
-                bottom: 0,
-                child: PageCorner(torn: isDayClosed(view)),
               ),
             ],
           );
@@ -146,16 +158,17 @@ class _SummaryScreenState extends State<SummaryScreen> {
 }
 
 class _OpenHeader extends StatelessWidget {
-  const _OpenHeader(this.view, {required this.waiting});
+  const _OpenHeader(this.view);
 
   final DayView view;
-  final int waiting;
 
   @override
   Widget build(BuildContext context) {
     final skin = Skin.of(context);
     final progress = view.summary.progress;
     final moved = view.summary.postponedCount;
+    final left = view.remaining.length;
+    final old = view.overdue.length;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8),
       child: Column(
@@ -163,25 +176,36 @@ class _OpenHeader extends StatelessWidget {
         children: [
           Stack(
             children: [
-              if (progress.total > 0)
-                Positioned(
-                  left: 0,
-                  right: 0,
-                  bottom: 6,
-                  child: Highlighter(
-                    progress: (progress.done / progress.total).clamp(.04, 1),
-                    height: 44,
-                  ),
-                ),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: Row(
                   children: [
                     Expanded(
-                      child: Text(
-                        progress.total == 0 ? '–' : '$progress',
-                        textScaler: TextScaler.noScaling,
-                        style: skin.heading(88, height: 1.05),
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: Stack(
+                          clipBehavior: Clip.none,
+                          children: [
+                            if (progress.total > 0)
+                              Positioned(
+                                left: -16,
+                                right: -8,
+                                bottom: 14,
+                                child: Highlighter(
+                                  progress: progress.done == 0
+                                      ? 0
+                                      : .5 +
+                                            .5 * progress.done / progress.total,
+                                  height: 34,
+                                ),
+                              ),
+                            Text(
+                              progress.total == 0 ? '–' : '$progress',
+                              textScaler: TextScaler.noScaling,
+                              style: skin.heading(88, height: 1.05),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                     if (progress.percent != null)
@@ -197,7 +221,12 @@ class _OpenHeader extends StatelessWidget {
               [
                 '${progress.total == 0 ? 'Bugün için plan yok' : 'iş bitti'}'
                     '${moved == 0 ? '' : ' · $moved iş taşındı'}',
-                if (waiting > 0) '$waiting iş karar bekliyor.',
+                if (left > 0 && old > 0)
+                  'Bugünden $left, geçmişten $old iş karar bekliyor.'
+                else if (old > 0)
+                  'Geçmişten $old iş karar bekliyor.'
+                else if (left > 0)
+                  '$left iş karar bekliyor.',
               ].join('\n'),
               style: skin.text(17),
             ),

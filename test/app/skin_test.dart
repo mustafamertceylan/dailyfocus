@@ -24,6 +24,7 @@ void main() {
         'seçili düğme': (s.onInk, s.ink),
         'metin / vurgu': (s.print, s.mark),
         'vurgu metni': (s.onMark, s.mark),
+        'bugün işareti': (s.onSpark, s.spark),
         'geciken / kâğıt': (s.late, s.paper),
         'sil yazısı': (s.paper, s.late),
         'kapak metni': (s.onCover, s.cover),

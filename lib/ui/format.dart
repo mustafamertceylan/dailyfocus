@@ -67,6 +67,9 @@ String streakText(HabitStreak streak) {
   return 'Son ${streak.recentWeeks} haftanın ${_possessive(streak.recentMet)}';
 }
 
+const saveFailedText =
+    'Kaydedilemedi. Telefonda boş yer olduğuna bakıp yeniden dene.';
+
 String violationText(Violation violation) => switch (violation) {
   Violation.blankTitle => 'Önce bir başlık yaz.',
   Violation.titleTooLong => 'Başlık en çok $maxTitleLength harf olabilir.',

@@ -58,6 +58,16 @@ class NoteRepository {
         );
   }
 
+  /// Silinen notu geri getirir; o güne yeni not yazıldıysa dokunmaz.
+  Future<bool> restore(Day day, String content) => _db.transaction(() async {
+    final existing = await (_db.select(
+      _db.dayNotes,
+    )..where((n) => n.day.equals(day.iso))).get();
+    if (existing.isNotEmpty) return false;
+    await save(day, content);
+    return true;
+  });
+
   DayNote _toNote(DayNoteRow row) =>
       DayNote(day: Day.parse(row.day), content: row.content);
 }

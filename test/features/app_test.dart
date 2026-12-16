@@ -205,7 +205,10 @@ void main() {
     await start(tester);
     expect(find.text('1/3 bitti'), findsOneWidget);
     await menu(tester, 'Gün özeti');
-    expect(find.textContaining('3 iş karar bekliyor'), findsOneWidget);
+    expect(
+      find.textContaining('Bugünden 2, geçmişten 1 iş karar bekliyor.'),
+      findsOneWidget,
+    );
     await tester.ensureVisible(find.text('Hepsini yarına al'));
     await tester.tap(find.text('Hepsini yarına al'));
     await settle(tester);
@@ -223,7 +226,7 @@ void main() {
     await tester.enterText(find.byType(TextField).first, 'Dişçiyi ara');
     await tester.tap(find.text('Yüksek'));
     await settle(tester);
-    await tester.tap(find.text('Bitti'));
+    await tester.tap(find.text('Tamam'));
     await settle(tester);
     expect(find.byType(EditScreen), findsNothing);
     expect(find.text('Dişçiyi ara'), findsOneWidget);
@@ -385,6 +388,185 @@ void main() {
     final view = await tester.runAsync(() => app.view(d15));
     final habit = view!.habits.singleWhere((h) => h.item.id == id);
     expect(habit.doneDays, {d14, d15});
+    await stop(tester);
+  });
+
+  testWidgets(
+    'yarım yazılan satır sekme değişince ve liste yenilenince durur',
+    (tester) async {
+      await tester.runAsync(() => app.task('Çöp'));
+      await start(tester);
+      await tester.enterText(find.byType(TextField), 'Yarım kalan');
+      await tester.tap(boxOf('Çöp'));
+      await settle(tester);
+      expect(find.text('Yarım kalan'), findsOneWidget);
+      await tab(tester, 'Hafta');
+      await tab(tester, 'Bugün');
+      expect(find.text('Yarım kalan'), findsOneWidget);
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.showKeyboard(find.byType(TextField));
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await settle(tester);
+      expect(find.text('0/1 bitti'), findsNothing);
+      expect(find.text('1/2 bitti'), findsOneWidget);
+      await tab(tester, 'Hafta');
+      await tab(tester, 'Bugün');
+      expect(find.text('Yarım kalan'), findsOneWidget, reason: 'yalnız satır');
+      await stop(tester);
+    },
+  );
+
+  testWidgets('ekleme sayfası kapanınca yazılan durur', (tester) async {
+    await start(tester);
+    await tester.tap(find.byTooltip('Yeni kayıt ekle'));
+    await settle(tester);
+    final field = find.descendant(
+      of: find.byType(BottomSheet),
+      matching: find.byType(TextField),
+    );
+    await tester.enterText(field, 'Yarım');
+    await tester.tap(find.byTooltip('Kapat'));
+    await settle(tester);
+    await tester.tap(find.byTooltip('Yeni kayıt ekle'));
+    await settle(tester);
+    expect(find.text('Yarım'), findsOneWidget);
+    await tester.tap(find.text('Ekle'));
+    await settle(tester);
+    await tester.tap(find.byTooltip('Kapat'));
+    await settle(tester);
+    expect(find.text('Yarım'), findsOneWidget, reason: 'yalnız listedeki');
+    await stop(tester);
+  });
+
+  Future<void> swipeAway(WidgetTester tester, String title) async {
+    await tester.drag(find.text(title), const Offset(-380, 0));
+    await settle(tester);
+  }
+
+  testWidgets('art arda silmeler birlikte geri alınır', (tester) async {
+    await tester.runAsync(() => app.task('Bir'));
+    await tester.runAsync(() => app.task('İki'));
+    await start(tester);
+    await swipeAway(tester, 'Bir');
+    await swipeAway(tester, 'İki');
+    expect(find.text('2 kayıt silindi'), findsOneWidget);
+    await tester.tap(find.text('Geri al'));
+    await settle(tester);
+    expect(find.text('Bir'), findsOneWidget);
+    expect(find.text('İki'), findsOneWidget);
+    await stop(tester);
+  });
+
+  testWidgets('araya başka işlem girse de silme geri alınabilir', (
+    tester,
+  ) async {
+    final id = await tester.runAsync(() => app.task('Silinen'));
+    await tester.runAsync(() => app.task('Ertelenen'));
+    await start(tester);
+    await swipeAway(tester, 'Silinen');
+    await tester.drag(find.text('Ertelenen'), const Offset(380, 0));
+    await settle(tester);
+    expect(find.text('Yarına alındı: Ertelenen'), findsOneWidget);
+    await tester.tap(find.text('Geri al'));
+    await settle(tester);
+    expect(find.text('Silindi: Silinen'), findsOneWidget);
+    await tester.tap(find.text('Geri al'));
+    await settle(tester);
+    expect(find.text('Silinen'), findsOneWidget);
+    expect(
+      (await tester.runAsync(() => app.items.find(id!)))!.deletedDay,
+      null,
+    );
+    await stop(tester);
+  });
+
+  testWidgets('süresi dolan silmeler kalıcı temizlenir', (tester) async {
+    final ids = [
+      for (final title in ['Bir', 'İki'])
+        (await tester.runAsync(() => app.task(title)))!,
+    ];
+    await start(tester);
+    await swipeAway(tester, 'Bir');
+    await swipeAway(tester, 'İki');
+    await tester.pump(const Duration(seconds: 7));
+    await settle(tester);
+    expect(find.byType(SnackBar), findsNothing);
+    for (final id in ids) {
+      expect(await tester.runAsync(() => app.items.find(id)), isNull);
+    }
+    await stop(tester);
+  });
+
+  testWidgets('alışkanlık bırakılır, geçmişi kalır, sürdürülür', (
+    tester,
+  ) async {
+    final id = await tester.runAsync(
+      () => app.addOn(
+        d14,
+        const ItemDraft(title: 'Koşu', type: ItemType.habit, weeklyTarget: 3),
+      ),
+    );
+    await tester.runAsync(() => app.items.complete(id!, d14));
+    await start(tester);
+    await tester.tap(find.text('Koşu'));
+    await settle(tester);
+    await tester.tap(find.text('Sil'));
+    await settle(tester);
+    await tester.tap(find.text('Bırak'));
+    await settle(tester);
+    expect(find.text('Bırakıldı: Koşu'), findsOneWidget);
+    expect(find.text('Koşu'), findsNothing);
+
+    await tab(tester, 'Hafta');
+    await tester.ensureVisible(find.text('Koşu'));
+    await tester.tap(find.text('Koşu'));
+    await settle(tester);
+    await tester.tap(find.text('Sürdür'));
+    await settle(tester);
+    expect(find.text('Sürdür'), findsNothing);
+    final view = await tester.runAsync(() => app.view(d15));
+    expect(view!.habits.single.doneDays, {d14});
+    await stop(tester);
+  });
+
+  testWidgets('boşaltılan not geri alınır', (tester) async {
+    await tester.runAsync(() => app.notes.save(d14, 'Eski not'));
+    await start(tester);
+    await tab(tester, 'Notlar');
+    await tester.enterText(find.byType(TextField).last, '');
+    FocusManager.instance.primaryFocus!.unfocus();
+    await settle(tester);
+    expect(find.text('Not silindi'), findsOneWidget);
+    await tester.tap(find.text('Geri al'));
+    await settle(tester);
+    expect(find.text('Eski not'), findsOneWidget);
+    await stop(tester);
+  });
+
+  testWidgets('yazılamayan işlem söylenir, işaret geri döner', (tester) async {
+    await tester.runAsync(() => app.task('Ekmek'));
+    await start(tester);
+    await tester.runAsync(
+      () => app.db.customStatement(
+        'CREATE TRIGGER dolu BEFORE INSERT ON completions '
+        "BEGIN SELECT RAISE(ABORT, 'disk dolu'); END",
+      ),
+    );
+    await tester.tap(boxOf('Ekmek'));
+    await settle(tester);
+    expect(tester.takeException(), isNotNull);
+    expect(find.textContaining('Kaydedilemedi'), findsOneWidget);
+    expect(tester.widget<CheckMark>(boxOf('Ekmek')).done, isFalse);
+    await stop(tester);
+  });
+
+  testWidgets('görev işareti çizilerek belirir', (tester) async {
+    await tester.runAsync(() => app.task('Ekmek'));
+    await start(tester);
+    final before = tester.element(boxOf('Ekmek'));
+    await tester.tap(boxOf('Ekmek'));
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(tester.element(boxOf('Ekmek')), same(before));
     await stop(tester);
   });
 

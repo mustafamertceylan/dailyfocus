@@ -83,6 +83,37 @@ class Skin extends ThemeExtension<Skin> {
   /// Ritim'in iş çubukları: kalan ve biten. Yalnız süs, sayısı yanında yazar.
   final Color bar, barDone;
 
+  /// Küçük "bugün" işaretleri; koyu temada da parlaktır.
+  Color get spark => switch (style) {
+    AppStyle.ajanda => const Color(0xFFF6E27A),
+    AppStyle.odak => const Color(0xFFFFC629),
+    AppStyle.ritim => const Color(0xFFC8E35B),
+  };
+  Color get onSpark => switch (style) {
+    AppStyle.ajanda => const Color(0xFF2B2500),
+    AppStyle.odak => const Color(0xFF12292B),
+    AppStyle.ritim => const Color(0xFF26300A),
+  };
+
+  /// Düğme ve kutuların köşesi: defter keskin, diğerleri yuvarlak.
+  double get corner => switch (style) {
+    AppStyle.ajanda => 4,
+    AppStyle.odak => 12,
+    AppStyle.ritim => 18,
+  };
+
+  /// "Bugün" işaretinin köşeleri.
+  BorderRadius get sparkShape => switch (style) {
+    AppStyle.ajanda => const BorderRadius.only(
+      topLeft: Radius.circular(3),
+      topRight: Radius.circular(8),
+      bottomRight: Radius.circular(4),
+      bottomLeft: Radius.circular(9),
+    ),
+    AppStyle.odak => BorderRadius.circular(8),
+    AppStyle.ritim => BorderRadius.circular(16),
+  };
+
   /// Defter çizgileri ve delikli köşe yalnız Ajanda'dadır.
   bool get isNotebook => style == AppStyle.ajanda;
 

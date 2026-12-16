@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DailyFocus yeni görünüm</title>
+<meta name="claude:search" content="DailyFocus günlük plan uygulamasının yeni görünüm taslağı. Üç uygulama simgesi seçeneği ve açılış ekranı, ardından ekranların şimdiki ve yeni hâli yan yana. Tasarım karşılaştırması, önce ve sonra, simge seçimi.">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Condensed:wght@600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#F7F9F9,#172025);--ink:light-dark(#182023,#E3E9EA);--soft:light-dark(#4A565A,#AFBCC0);--rule:light-dark(#C9D4D8,#33424A);--blue:light-dark(#17466B,#A9D1F0);--on:light-dark(#fff,#06304E);--navy:#143A58}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.55 "IBM Plex Sans",Roboto,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"IBM Plex Sans Condensed","Roboto Condensed",sans-serif;font-weight:600;line-height:1.1;margin:0}
+h1{font-size:clamp(34px,6vw,52px)}h2{font-size:clamp(28px,4.5vw,38px)}h3{font-size:24px}
+p{margin:0;max-width:62ch}
+.in{max-width:1120px;margin:auto;padding-inline:20px}
+header{background:#C5DAE6;color:#12293B;padding-block:40px 48px}
+header p{margin-top:12px;color:#2C475A}
+.icons{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px;margin-top:36px}
+.icons svg.big{width:min(100%,190px);display:block}
+.icons h3{margin-top:16px}.icons p{margin-top:6px;font-size:15px}
+.small{display:flex;gap:12px;align-items:center;margin-top:14px;background:#5B7D95;border-radius:12px;padding:10px;width:max-content;max-width:100%}
+.small svg{width:44px;height:44px}.small svg:last-child{width:28px;height:28px}
+.icons svg,.sp svg{border-radius:26%}
+.rec{display:inline-block;background:#F6E27A;color:#2B2500;font-weight:600;font-size:14px;padding:2px 9px;border-radius:3px 8px 4px 9px;margin-left:8px;vertical-align:4px;font-family:"IBM Plex Sans"}
+.splash{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:32px;align-items:center;padding-block:52px}
+.splash>div:last-child{display:flex;gap:14px}
+.sp{width:132px;height:270px;border-radius:18px;display:grid;place-items:center;border:1px solid var(--rule)}.sp svg{width:72px}
+.bar{position:sticky;top:0;z-index:2;background:var(--bg);border-block:1.5px solid var(--ink);padding-block:10px}
+.bar .in{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify-content:space-between}
+.seg{display:flex;border:1.5px solid var(--soft);border-radius:4px;overflow:hidden}
+.seg button{font:500 16px "IBM Plex Sans",sans-serif;min-height:44px;padding:0 18px;border:0;background:none;color:inherit;cursor:pointer}
+.seg [aria-pressed=true]{background:var(--blue);color:var(--on);font-weight:600}
+button:focus-visible{outline:3px solid #F6E27A;outline-offset:-4px}
+.shot{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:36px;padding-block:48px;border-bottom:1px solid var(--rule);align-items:center}
+.shot ul{margin:14px 0 0;padding-left:20px;max-width:52ch}.shot li{margin-bottom:8px}
+.pair{display:flex;gap:18px}.pair figure{margin:0}
+.pair img{display:block;width:270px;height:auto;border-radius:18px;border:1px solid var(--rule)}
+figcaption{font-weight:600;font-size:15px;margin-bottom:8px;color:var(--soft)}
+.ask{background:var(--navy);color:#fff;padding-block:48px}.ask ol{max-width:62ch;padding-left:22px;margin:16px 0 0}.ask li{margin-bottom:10px}
+.more{padding-block:44px}.more ul{max-width:64ch;padding-left:20px}.more li{margin-bottom:8px}
+@media(min-width:960px){.seg,.bar{display:none}}
+@media(max-width:959px){body:not(.old) .once,body.old .yeni{display:none}.pair img{width:min(300px,78vw)}}
+@media(max-width:700px){.shot,.splash{grid-template-columns:minmax(0,1fr);gap:22px}.pair{justify-content:center}.icons{gap:14px}.icons h3{font-size:20px}.small{padding:7px;gap:7px}.small svg{width:34px;height:34px}.small svg:last-child{width:22px;height:22px}.rec{display:table;margin:6px 0 0}}
+@media(max-width:520px){.icons{grid-template-columns:minmax(0,1fr)}.icons>div{display:grid;grid-template-columns:112px minmax(0,1fr);column-gap:16px}.icons .big{grid-row:1/4}.icons h3{margin-top:0}}
+</style></head><body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="a" viewBox="0 0 108 108" width="108" height="108"><rect width="108" height="108" fill="#143A58"/><path d="M29 24h50v50L69 84H29z" fill="#F7F9F9"/><path d="M79 74H69v10z" fill="#A9BCC6"/><path d="M39 24v60" stroke="#A9BCC6" stroke-width="1.6"/><path d="M29 49l45-1 2 5-2 11-45 1z" fill="#F6E27A"/><path d="M45 55l9 10 19-25" fill="none" stroke="#17466B" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="b" viewBox="0 0 108 108" width="108" height="108"><rect width="108" height="108" fill="#143A58"/><path d="M0 55l72-2 5 3-1 7 3 1-3 13-6 3L0 81z" fill="#F6E27A"/><path d="M32 55l17 19 32-43" fill="none" stroke="#fff" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="c" viewBox="0 0 108 108" width="108" height="108"><rect width="108" height="108" fill="#F6E27A"/><path d="M65 33H38a5 5 0 0 0-5 5v33a5 5 0 0 0 5 5h33a5 5 0 0 0 5-5V58" fill="none" stroke="#143A58" stroke-width="7" stroke-linecap="round"/><path d="M45 52l11 12 27-34" fill="none" stroke="#143A58" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+</defs></svg>
+<header><div class="in"><h1>Uygulama simgesi: hangisi?</h1>
+<p>Şu an telefonda Flutter'ın hazır logosu duruyor. Aşağıda üç seçenek, altlarında da telefondaki gerçek boyuna yakın hâlleri var.</p>
+<div class="icons" id="icons"></div></div></header>
+<section class="in splash"><div><h2>Açılış ekranı</h2><p style="margin-top:12px">Uygulama açılırken boş ekran yerine seçtiğin simge görünür. Telefon açık moddayken zemin açık, koyu moddayken koyu olur. Burada önerilen simgeyle gösterildi.</p></div>
+<div><div class="sp" style="background:#F7F9F9"><svg viewBox="18 18 72 72"><g class="clip"><use href="#a" width="108" height="108"/></g></svg></div><div class="sp" style="background:#172025"><svg viewBox="18 18 72 72"><g class="clip"><use href="#a" width="108" height="108"/></g></svg></div></div></section>
+<div class="bar"><div class="in"><strong>Ekranlar</strong><div class="seg"><button id="bo" aria-pressed="false">Şimdiki</button><button id="bn" aria-pressed="true">Yeni</button></div></div></div>
+<main class="in" id="shots"></main>
+<section class="in more"><h2>Resimde görünmeyenler</h2><ul style="margin-top:14px">
+<li>İş bitince satır yeni yerine sıçramaz, yumuşakça kayar.</li><li>İşaretlerken çok hafif bir titreşim olur.</li><li>Odak'ta biten iş yukarı çıkar, sıradaki alttan gelir.</li><li>Telefonda animasyonlar kapalıysa hiçbiri oynamaz.</li></ul></section>
+<section class="ask"><div class="in"><h2>Senden beklediğim üç karar</h2><ol>
+<li>Simge: Yaprak, Tik ya da Kutu. Önerim Yaprak, uygulamanın defter fikrini en iyi o anlatıyor.</li>
+<li>Yeni görünüm: hepsi uygulansın mı, istemediğin bir değişiklik var mı?</li>
+<li>Odak ve Ritim'in diğer ekranlarda da kendine özgü köşe ve işaretleri olsun mu? Bu, daha önce onayladığın "yalnız renk, yazı tipi ve üst kısım değişir" kararını biraz genişletir. Düğmelerin yeri değişmez.</li></ol></div></section>
+<script>{
+const ic=[['a','Yaprak','Ajanda sayfası, sarı kalem izi ve mürekkep tiki.',1],['b','Tik','En yalın olanı. Küçük boyda en rahat seçilen de bu.'],['c','Kutu','Sarı zemin ana ekranda en çok dikkat çeken.']];
+const s=(i,c='')=>`<svg class="${c}" viewBox="18 18 72 72" aria-hidden="true"><g class="clip"><use href="#${i}" width="108" height="108"/></g></svg>`;
+icons.innerHTML=ic.map(([i,t,p,r])=>`<div>${s(i,'big')}<h3>${t}${r?'<span class="rec">Önerim</span>':''}</h3><p>${p}</p><div class="small">${s(i)}${s(i)}</div></div>`).join('');
+const d=[
+['ajanda-light-03bugun','Ajanda, Bugün',['Sarı iz yalnız tarihin altında kalıyor, "1/3 bitti" yazısına değmiyor.','Kesin ilerlemeyi altındaki cetvel gösteriyor: üç işten biri dolu.','Bölümlerin arası açıldı.','Delikli köşe listenin en sonuna indi, satırların üstüne binmiyor.']],
+['ajanda-dark-08ozet','Ajanda koyu, Gün özeti',['Sarı iz sayının enine göre uzuyor, iş bittikçe sonuna ulaşıyor.','Bugünden ve geçmişten kalanlar ayrı başlıklarda. Bu kısım zaten kodlandı.']],
+['ajanda-dark-11hafta','Ajanda koyu, Hafta',['Bugünün sarısı koyu temada da parlak.','Takvim sadeleşti: yalnız gün, tarih ve plan varsa ince bir ilerleme çizgisi.']],
+['odak-light-03bugun','Odak, Bugün',['Satır çizgileri yazının hizasından başlıyor, sayfa hafifledi.','Sarı kart aynı kaldı.']],
+['ritim-light-03bugun','Ritim, Bugün',['İş çubukları günlerin grafiği gibi durmuyor, ince bir ilerleme çizgisi oldu.','Yeşil, biten işleri soldan sayıyor.']],
+['ritim-light-00bos','Ritim, ilk gün',['Boş pano ne işe yaradığını gösteriyor ve ilk alışkanlığı eklemeye çağırıyor.']],
+['ritim-dark-11hafta','Ritim koyu, Hafta',['Bugün işareti yuvarlak ve parlak.','Alışkanlıklar Bugün panosundaki gibi kare.']],
+['odak-dark-13notlar','Odak koyu, Notlar',['Bugünün işareti sönük hardal yerine Odak sarısı.']]];
+shots.innerHTML=d.map(([f,t,l])=>`<section class="shot"><div><h2>${t}</h2><ul>${l.map(x=>`<li>${x}</li>`).join('')}</ul></div><div class="pair">${[['once','Şimdiki'],['yeni','Yeni']].map(([k,n])=>`<figure class="${k}"><figcaption>${n}</figcaption><img src="img/${f}-${k}.png" width="590" height="1310" loading="lazy" alt="${t}, ${n.toLowerCase()} hâli"></figure>`).join('')}</div></section>`).join('');
+const set=o=>{document.body.classList.toggle('old',o);bo.ariaPressed=o;bn.ariaPressed=!o};
+bo.onclick=()=>set(true);bn.onclick=()=>set(false);
+}</script></body></html>
