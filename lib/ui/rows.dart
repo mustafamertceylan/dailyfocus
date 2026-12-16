@@ -132,7 +132,9 @@ class _PlanRowState extends State<PlanRow> {
                       style: skin
                           .text(
                             done ? 16 : 17,
-                            color: done || deleted ? skin.printSoft : skin.ink,
+                            color: done || deleted
+                                ? skin.printSoft
+                                : skin.title,
                             weight: done ? FontWeight.w400 : FontWeight.w500,
                           )
                           .copyWith(
@@ -399,7 +401,7 @@ class _HabitRowState extends State<HabitRow> {
                       habit.item.title,
                       style: skin.text(
                         17,
-                        color: skin.ink,
+                        color: skin.title,
                         weight: FontWeight.w500,
                       ),
                     ),
@@ -474,3 +476,71 @@ const double miniDayWidth = 18;
 /// Büyük yazıda minik çizelge başlığı sıkıştırır; hafta sekmesinde hep vardır.
 bool hidesMiniWeek(BuildContext context) =>
     MediaQuery.textScalerOf(context).scale(10) > 14;
+
+/// Alışkanlığın tek günü; görünüşü [builder] verir. İşaret dokununca hemen
+/// değişir.
+class HabitDayToggle extends StatefulWidget {
+  const HabitDayToggle(
+    this.habit, {
+    required this.day,
+    required this.today,
+    required this.builder,
+    this.color = Colors.transparent,
+    super.key,
+  });
+
+  final HabitRecord habit;
+  final Day day;
+  final Day today;
+  final Color color;
+  final Widget Function(bool done, bool enabled) builder;
+
+  @override
+  State<HabitDayToggle> createState() => _HabitDayToggleState();
+}
+
+class _HabitDayToggleState extends State<HabitDayToggle> {
+  bool? _pending;
+
+  @override
+  void didUpdateWidget(HabitDayToggle old) {
+    super.didUpdateWidget(old);
+    _pending = null;
+  }
+
+  Future<void> _toggle(bool done) async {
+    setState(() => _pending = done);
+    final ok = await context.read<AppActions>().toggle(
+      widget.habit.item,
+      widget.day,
+      done: done,
+    );
+    if (!ok && mounted) setState(() => _pending = null);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final habit = widget.habit;
+    final day = widget.day;
+    final done = _pending ?? habit.isDoneOn(day);
+    final enabled = day <= widget.today && habit.isActiveOn(day);
+    final onTap = enabled ? () => _toggle(!done) : null;
+    return Semantics(
+      checked: done,
+      enabled: enabled,
+      label: '${habit.item.title}, ${weekdayName(day)}',
+      onTap: onTap,
+      excludeSemantics: true,
+      child: Material(
+        color: widget.color,
+        child: InkWell(
+          onTap: onTap,
+          child: SizedBox(
+            height: 48,
+            child: Center(child: widget.builder(done, enabled)),
+          ),
+        ),
+      ),
+    );
+  }
+}

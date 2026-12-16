@@ -8,29 +8,13 @@ import '../data/item_repository.dart';
 import '../domain/models.dart';
 import '../domain/plan.dart';
 import '../domain/views.dart';
-import '../ui/chrome.dart';
 import '../ui/format.dart';
 import '../ui/live.dart';
 import '../ui/paper.dart';
 import '../ui/rows.dart';
-import 'summary_screen.dart';
+import 'today_headers.dart';
 
 const int _overdueLimit = 2;
-
-/// Günün bütün işi bitti ya da ileri alındı mı?
-bool isDayClosed(DayView view) =>
-    view.remaining.isEmpty &&
-    view.overdue.isEmpty &&
-    view.summary.progress.total + view.summary.postponedCount > 0;
-
-/// "2/4 bitti · 1 taşındı"
-String dayResult(DaySummary summary) {
-  final progress = summary.progress;
-  final moved = summary.postponedCount;
-  if (progress.total == 0) return moved == 0 ? 'Plan yok' : '$moved iş taşındı';
-  return '${progress.done}/${progress.total} bitti'
-      '${moved == 0 ? '' : ' · $moved taşındı'}';
-}
 
 class TodayScreen extends StatefulWidget {
   const TodayScreen({super.key});
@@ -45,6 +29,7 @@ class _TodayScreenState extends State<TodayScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final skin = Skin.of(context);
     final today = context.watch<Today>().day;
     return Live<DayView>(
       id: today,
@@ -52,20 +37,29 @@ class _TodayScreenState extends State<TodayScreen> {
       builder: (context, view) => Stack(
         children: [
           Positioned.fill(
-            child: SafeArea(
-              bottom: false,
-              child: SingleChildScrollView(
-                keyboardDismissBehavior:
-                    ScrollViewKeyboardDismissBehavior.onDrag,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    // Üst kısım görünüme göre değişen tek yerdir (S5).
-                    switch (Skin.of(context).style) {
-                      AppStyle.ajanda => _AjandaHeader(view),
-                    },
-                    RuledPage(children: _rows(context, view)),
-                  ],
+            child: ColoredBox(
+              // Ritim'in renkli üst alanı durum çubuğunun altına uzanır.
+              color: skin.style == AppStyle.ritim ? skin.plate : skin.paper,
+              child: SafeArea(
+                bottom: false,
+                child: Material(
+                  color: skin.paper,
+                  child: SingleChildScrollView(
+                    keyboardDismissBehavior:
+                        ScrollViewKeyboardDismissBehavior.onDrag,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        // Üst kısım görünüme göre değişen tek yerdir (S5).
+                        switch (skin.style) {
+                          AppStyle.ajanda => AjandaHeader(view),
+                          AppStyle.odak => OdakHeader(view),
+                          AppStyle.ritim => RitimHeader(view),
+                        },
+                        RuledPage(children: _rows(context, view)),
+                      ],
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -83,13 +77,16 @@ class _TodayScreenState extends State<TodayScreen> {
   List<Widget> _rows(BuildContext context, DayView view) {
     final today = view.today;
     final skin = Skin.of(context);
+    // Odak'ta sıradaki iş üstte büyük durur, listede yinelenmez.
+    final next = skin.style == AppStyle.odak ? nextUp(view) : null;
+    final allOverdue = view.overdue.where((r) => r != next).toList();
     final overdue = _allOverdue
-        ? view.overdue
-        : view.overdue.take(_overdueLimit).toList();
-    final hidden = view.overdue.length - _overdueLimit;
-    final open = view.tasks.where((r) => r.isOpen);
+        ? allOverdue
+        : allOverdue.take(_overdueLimit).toList();
+    final hidden = allOverdue.length - _overdueLimit;
+    final open = view.tasks.where((r) => r.isOpen && r != next);
     final done = [...view.tasks, ...view.goals].where((r) => r.isDoneOn(today));
-    final goals = view.goals.where((r) => r.isOpen).toList();
+    final goals = view.goals.where((r) => r.isOpen && r != next).toList();
     final near = goals.where((r) => isGoalExpanded(r.item, today)).toList();
     final far = goals.skip(near.length).toList();
 
@@ -111,7 +108,7 @@ class _TodayScreenState extends State<TodayScreen> {
       for (final record in open) plan(record),
       const _WriteLine(),
       for (final record in done) plan(record),
-      if (view.habits.isNotEmpty) ...[
+      if (view.habits.isNotEmpty && skin.style != AppStyle.ritim) ...[
         SectionTitle(
           'Alışkanlıklar',
           trailing: hidesMiniWeek(context)
@@ -139,157 +136,6 @@ class _TodayScreenState extends State<TodayScreen> {
         rows: overdue.length + view.tasks.length + view.habits.length,
       ),
     ];
-  }
-}
-
-class _AjandaHeader extends StatelessWidget {
-  const _AjandaHeader(this.view);
-
-  final DayView view;
-
-  @override
-  Widget build(BuildContext context) {
-    final skin = Skin.of(context);
-    final day = view.today;
-    final progress = view.summary.progress;
-    final closed = isDayClosed(view);
-    final fill = closed
-        ? 1.0
-        : progress.total == 0
-        ? 0.0
-        : (progress.done / progress.total).clamp(.05, 1.0);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Padding(
-          padding: const EdgeInsets.only(left: 16, top: 2),
-          child: Row(
-            children: [
-              Expanded(
-                child: Text(
-                  '${monthName(day)} ${day.year} · ${weekNumber(day)}. hafta',
-                  style: skin.text(14, color: skin.printSoft),
-                ),
-              ),
-              const MoreMenu(),
-            ],
-          ),
-        ),
-        Semantics(
-          button: true,
-          label:
-              '${dayMonth(day, day)} ${weekdayName(day)}, '
-              '${dayResult(view.summary)}. Gün özetini aç',
-          excludeSemantics: true,
-          onTap: () => _openSummary(context),
-          child: InkWell(
-            onTap: () => _openSummary(context),
-            child: Stack(
-              children: [
-                Positioned(
-                  left: 0,
-                  right: 0,
-                  bottom: 5,
-                  child: Highlighter(progress: fill),
-                ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(14, 0, 12, 0),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      Text(
-                        '${day.date}',
-                        textScaler: TextScaler.noScaling,
-                        style: skin
-                            .heading(100, height: .88)
-                            .copyWith(letterSpacing: -3),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Padding(
-                          padding: const EdgeInsets.only(bottom: 10),
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              MediaQuery.withClampedTextScaling(
-                                maxScaleFactor: 1.4,
-                                child: Text(
-                                  weekdayName(day),
-                                  maxLines: 1,
-                                  style: skin.heading(31),
-                                ),
-                              ),
-                              const SizedBox(height: 14),
-                              Row(
-                                children: [
-                                  Expanded(
-                                    child: Text(
-                                      dayResult(view.summary),
-                                      style: skin.text(
-                                        16,
-                                        weight: FontWeight.w500,
-                                      ),
-                                    ),
-                                  ),
-                                  if (!hidesMiniWeek(context))
-                                    Text('Özet', style: skin.text(14)),
-                                  Icon(
-                                    Icons.chevron_right,
-                                    size: 20,
-                                    color: skin.print,
-                                  ),
-                                ],
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-        _Ticks(progress.total),
-      ],
-    );
-  }
-
-  void _openSummary(BuildContext context) => Navigator.of(
-    context,
-  ).push(MaterialPageRoute<void>(builder: (_) => const SummaryScreen()));
-}
-
-/// Cetvel: günün her işi için bir bölme.
-class _Ticks extends StatelessWidget {
-  const _Ticks(this.count);
-
-  final int count;
-
-  @override
-  Widget build(BuildContext context) {
-    final line = BorderSide(color: Skin.of(context).print, width: 1.5);
-    return Container(
-      height: 7,
-      decoration: BoxDecoration(border: Border(top: line)),
-      child: Row(
-        children: [
-          for (var i = 0; i < count; i++)
-            Expanded(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  border: Border(
-                    right: i == count - 1 ? BorderSide.none : line,
-                  ),
-                ),
-                child: const SizedBox.expand(),
-              ),
-            ),
-        ],
-      ),
-    );
   }
 }
 
@@ -412,7 +258,7 @@ class _WriteLineState extends State<_WriteLine> {
         maxLength: maxTitleLength,
         textInputAction: TextInputAction.done,
         textCapitalization: TextCapitalization.sentences,
-        style: skin.text(17, color: skin.ink),
+        style: skin.text(17, color: skin.title),
         decoration: InputDecoration(
           hintText: 'Bu satıra yaz',
           hintStyle: skin.text(17, color: skin.printSoft),

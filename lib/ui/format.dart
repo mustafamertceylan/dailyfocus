@@ -1,6 +1,8 @@
 import '../domain/day.dart';
 import '../domain/habit.dart';
 import '../domain/models.dart';
+import '../domain/plan.dart';
+import '../domain/views.dart';
 
 const monthNames = [
   'Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', //
@@ -82,3 +84,18 @@ String violationText(Violation violation) => switch (violation) {
   Violation.staleScreen => 'Gün değişti. Ekran yenilendi, yeniden dene.',
   Violation.notFound => 'Bu kayıt artık yok.',
 };
+
+/// Günün bütün işi bitti ya da ileri alındı mı?
+bool isDayClosed(DayView view) =>
+    view.remaining.isEmpty &&
+    view.overdue.isEmpty &&
+    view.summary.progress.total + view.summary.postponedCount > 0;
+
+/// "2/4 bitti · 1 taşındı"
+String dayResult(DaySummary summary) {
+  final progress = summary.progress;
+  final moved = summary.postponedCount;
+  if (progress.total == 0) return moved == 0 ? 'Plan yok' : '$moved iş taşındı';
+  return '${progress.done}/${progress.total} bitti'
+      '${moved == 0 ? '' : ' · $moved taşındı'}';
+}

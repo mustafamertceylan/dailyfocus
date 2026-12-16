@@ -160,7 +160,7 @@ class _EditScreenState extends State<EditScreen> with WidgetsBindingObserver {
               textInputAction: TextInputAction.done,
               keyboardType: TextInputType.text,
               textCapitalization: TextCapitalization.sentences,
-              style: skin.text(23, color: skin.ink, weight: FontWeight.w500),
+              style: skin.text(23, color: skin.title, weight: FontWeight.w500),
               decoration: InputDecoration(
                 isDense: true,
                 border: InputBorder.none,
@@ -180,7 +180,7 @@ class _EditScreenState extends State<EditScreen> with WidgetsBindingObserver {
               maxLines: null,
               keyboardType: TextInputType.multiline,
               textCapitalization: TextCapitalization.sentences,
-              style: skin.text(17, color: skin.ink),
+              style: skin.text(17, color: skin.title),
               decoration: InputDecoration(
                 isDense: true,
                 border: InputBorder.none,

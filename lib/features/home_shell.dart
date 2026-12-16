@@ -42,7 +42,8 @@ class _HomeShellState extends State<HomeShell> {
       if (!popped) _select(0);
     },
     child: StatusBar(
-      onCover: _tab == 1,
+      onCover:
+          _tab == 1 || (_tab == 0 && Skin.of(context).style == AppStyle.ritim),
       child: Scaffold(
         body: switch (_tab) {
           0 => const TodayScreen(),

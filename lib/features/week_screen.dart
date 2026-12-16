@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../app/actions.dart';
 import '../app/skin.dart';
 import '../app/today.dart';
 import '../data/item_repository.dart';
@@ -16,7 +15,6 @@ import '../ui/live.dart';
 import '../ui/paper.dart';
 import '../ui/rows.dart';
 import 'edit_screen.dart';
-import 'today_screen.dart';
 
 class WeekScreen extends StatelessWidget {
   const WeekScreen({
@@ -399,7 +397,7 @@ class _HabitWeekRow extends StatelessWidget {
                       habit.item.title,
                       style: skin.text(
                         17,
-                        color: skin.ink,
+                        color: skin.title,
                         weight: FontWeight.w500,
                       ),
                     ),
@@ -456,44 +454,28 @@ class HabitCells extends StatelessWidget {
 
   Widget _cell(BuildContext context, Day day) {
     final skin = Skin.of(context);
-    final done = habit.isDoneOn(day);
-    final enabled = day <= today && habit.isActiveOn(day);
-    void toggle() =>
-        context.read<AppActions>().toggle(habit.item, day, done: !done);
-    return Semantics(
-      checked: done,
-      enabled: enabled,
-      label: '${habit.item.title}, ${weekdayName(day)}',
-      onTap: enabled ? toggle : null,
-      excludeSemantics: true,
-      child: Material(
-        color: day == selected ? skin.paperSoft : Colors.transparent,
-        child: InkWell(
-          onTap: enabled ? toggle : null,
-          child: SizedBox(
-            height: 48,
-            child: Center(
-              child: enabled || done
-                  ? Container(
-                      width: 26,
-                      height: 26,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: done ? skin.ink : null,
-                        border: Border.all(
-                          color: done ? skin.ink : skin.edge,
-                          width: 1.8,
-                        ),
-                      ),
-                      child: done
-                          ? Icon(Icons.check, size: 18, color: skin.onInk)
-                          : null,
-                    )
-                  : CircleAvatar(radius: 2, backgroundColor: skin.edge),
-            ),
-          ),
-        ),
-      ),
+    return HabitDayToggle(
+      habit,
+      day: day,
+      today: today,
+      color: day == selected ? skin.paperSoft : Colors.transparent,
+      builder: (done, enabled) => enabled || done
+          ? Container(
+              width: 26,
+              height: 26,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: done ? skin.ink : null,
+                border: Border.all(
+                  color: done ? skin.ink : skin.edge,
+                  width: 1.8,
+                ),
+              ),
+              child: done
+                  ? Icon(Icons.check, size: 18, color: skin.onInk)
+                  : null,
+            )
+          : CircleAvatar(radius: 2, backgroundColor: skin.edge),
     );
   }
 }

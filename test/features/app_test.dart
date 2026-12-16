@@ -1,5 +1,6 @@
 import 'package:dailyfocus/app/app.dart';
 import 'package:dailyfocus/app/settings.dart';
+import 'package:dailyfocus/app/skin.dart';
 import 'package:dailyfocus/domain/models.dart';
 import 'package:dailyfocus/features/edit_screen.dart';
 import 'package:dailyfocus/ui/controls.dart';
@@ -17,12 +18,26 @@ void main() {
 
   setUpAll(() async {
     for (final (family, files) in [
-      ('PlexSans', ['Sans-Regular', 'Sans-Medium', 'Sans-SemiBold']),
-      ('PlexCondensed', ['SansCondensed-SemiBold']),
+      (
+        'PlexSans',
+        ['IBMPlexSans-Regular', 'IBMPlexSans-Medium', 'IBMPlexSans-SemiBold'],
+      ),
+      ('PlexCondensed', ['IBMPlexSansCondensed-SemiBold']),
+      ('Barlow', ['Barlow-Regular', 'Barlow-Medium', 'Barlow-SemiBold']),
+      ('BarlowCondensed', ['BarlowCondensed-SemiBold']),
+      (
+        'Gabarito',
+        [
+          'Gabarito-Regular',
+          'Gabarito-Medium',
+          'Gabarito-SemiBold',
+          'Gabarito-ExtraBold',
+        ],
+      ),
     ]) {
       final loader = FontLoader(family);
       for (final file in files) {
-        loader.addFont(rootBundle.load('assets/fonts/IBMPlex$file.ttf'));
+        loader.addFont(rootBundle.load('assets/fonts/$file.ttf'));
       }
       await loader.load();
     }
@@ -296,52 +311,140 @@ void main() {
     await stop(tester);
   });
 
-  for (final mode in [ThemeMode.light, ThemeMode.dark]) {
-    for (final scale in [1.0, 1.3, 2.0]) {
-      testWidgets('erişilebilirlik ve taşma: ${mode.name}, yazı $scale', (
-        tester,
-      ) async {
-        await tester.runAsync(seed);
-        settings.mode = mode;
-        final handle = tester.ensureSemantics();
-        await start(tester, width: 360, height: 720, scale: scale);
+  testWidgets('tema Ayarlar\'dan seçilir ve kalıcıdır', (tester) async {
+    expect(settings.style, AppStyle.ajanda);
+    await start(tester);
+    await menu(tester, 'Ayarlar');
+    await tester.tap(find.text('Odak'));
+    await settle(tester);
+    final reopened = Settings(await SharedPreferences.getInstance());
+    expect(reopened.style, AppStyle.odak);
+    await tester.tap(find.text('Tamam'));
+    await settle(tester);
+    expect(find.text('Bugün boş.'), findsOneWidget);
+    await stop(tester);
+  });
 
-        Future<void> check() async {
-          expect(tester.takeException(), isNull);
-          await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
-          await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
-        }
+  testWidgets('Odak: bitince sıradaki gelir, sonunda gün kapanır', (
+    tester,
+  ) async {
+    settings.style = AppStyle.odak;
+    await tester.runAsync(
+      () => app.items.create(
+        const ItemDraft(title: 'Sunum', priority: Priority.high),
+      ),
+    );
+    await tester.runAsync(() => app.task('Dişçi'));
+    await start(tester);
+    // Sıradaki iş yalnız üstte durur.
+    expect(find.text('Sunum'), findsOneWidget);
+    expect(find.text('Sırada · Yüksek öncelik'), findsOneWidget);
 
-        Future<void> back() async {
-          await tester.binding.handlePopRoute();
-          await settle(tester);
-        }
+    // Çift dokunuş yalnız bir işi bitirir.
+    await tester.tap(find.text('Bitti'));
+    await tester.pump(const Duration(milliseconds: 50));
+    await tester.tap(find.text('Bitti'));
+    await settle(tester);
+    expect(find.text('1/2 bitti'), findsOneWidget);
+    expect(find.text('Sırada'), findsOneWidget);
 
-        await check();
-        await tester.tap(find.byTooltip('Yeni kayıt ekle'));
-        await settle(tester);
-        await check();
-        await back();
-        for (final page in ['Gün özeti', 'Ayarlar']) {
-          await menu(tester, page);
-          await check();
-          await back();
-        }
-        for (final title in ['Elektrik faturasını öde', 'Yürüyüş']) {
-          await tester.ensureVisible(find.text(title));
-          await settle(tester);
-          await tester.tap(find.text(title));
-          await settle(tester);
-          await check();
-          await back();
-        }
-        await tab(tester, 'Hafta');
-        await check();
-        await tab(tester, 'Notlar');
-        await check();
-        handle.dispose();
-        await stop(tester);
-      });
+    await tester.tap(find.text('Yarına al'));
+    await settle(tester);
+    expect(find.text('Bugün tamam.'), findsOneWidget);
+    await tester.tap(find.text('Geri al'));
+    await settle(tester);
+    expect(find.text('Sırada'), findsOneWidget);
+    expect(find.text('Dişçi'), findsOneWidget);
+    await stop(tester);
+  });
+
+  testWidgets('Ritim: panodan bugün ve geçmiş gün işaretlenir', (tester) async {
+    settings.style = AppStyle.ritim;
+    final id = await tester.runAsync(
+      () => app.addOn(
+        d15.plus(-7),
+        const ItemDraft(
+          title: 'Yürüyüş',
+          type: ItemType.habit,
+          weeklyTarget: 3,
+        ),
+      ),
+    );
+    await start(tester);
+    await tester.tap(find.bySemanticsLabel('Yürüyüş, Salı'));
+    await settle(tester);
+    await tester.tap(find.bySemanticsLabel('Yürüyüş, Pazartesi'));
+    await settle(tester);
+    expect(find.textContaining('2/3'), findsOneWidget);
+    // Gelecek gün işaretlenmez.
+    await tester.tap(
+      find.bySemanticsLabel('Yürüyüş, Çarşamba'),
+      warnIfMissed: false,
+    );
+    await settle(tester);
+    final view = await tester.runAsync(() => app.view(d15));
+    final habit = view!.habits.singleWhere((h) => h.item.id == id);
+    expect(habit.doneDays, {d14, d15});
+    await stop(tester);
+  });
+
+  for (final style in AppStyle.values) {
+    for (final mode in [ThemeMode.light, ThemeMode.dark]) {
+      for (final scale in [1.0, 1.3, 2.0]) {
+        testWidgets(
+          'erişilebilirlik ve taşma: ${style.name} ${mode.name}, yazı $scale',
+          (tester) async {
+            await tester.runAsync(seed);
+            settings
+              ..mode = mode
+              ..style = style;
+            final handle = tester.ensureSemantics();
+            await start(tester, width: 360, height: 720, scale: scale);
+
+            Future<void> check() async {
+              expect(tester.takeException(), isNull);
+              await expectLater(
+                tester,
+                meetsGuideline(androidTapTargetGuideline),
+              );
+              await expectLater(
+                tester,
+                meetsGuideline(labeledTapTargetGuideline),
+              );
+            }
+
+            Future<void> back() async {
+              await tester.binding.handlePopRoute();
+              await settle(tester);
+            }
+
+            await check();
+            await tester.tap(find.byTooltip('Yeni kayıt ekle'));
+            await settle(tester);
+            await check();
+            await back();
+            for (final page in ['Gün özeti', 'Ayarlar']) {
+              await menu(tester, page);
+              await check();
+              await back();
+            }
+            for (final title in ['Elektrik faturasını öde', 'Yürüyüş']) {
+              await tester.ensureVisible(find.text(title));
+              await settle(tester);
+              await tester.tap(find.text(title));
+              await settle(tester);
+              await check();
+              await back();
+            }
+            await tab(tester, 'Hafta');
+            await check();
+            await tab(tester, 'Notlar');
+            await check();
+            handle.dispose();
+            await stop(tester);
+          },
+        );
+      }
     }
   }
 }

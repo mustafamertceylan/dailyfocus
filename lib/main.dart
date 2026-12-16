@@ -12,9 +12,15 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
   LicenseRegistry.addLicense(() async* {
-    yield LicenseEntryWithLineBreaks([
-      'IBM Plex',
-    ], await rootBundle.loadString('assets/fonts/OFL.txt'));
+    for (final (name, file) in [
+      ('IBM Plex', 'OFL'),
+      ('Barlow', 'OFL-Barlow'),
+      ('Gabarito', 'OFL-Gabarito'),
+    ]) {
+      yield LicenseEntryWithLineBreaks([
+        name,
+      ], await rootBundle.loadString('assets/fonts/$file.txt'));
+    }
   });
   runApp(
     DailyFocusApp(

@@ -15,7 +15,6 @@ import '../ui/live.dart';
 import '../ui/note_field.dart';
 import '../ui/paper.dart';
 import '../ui/rows.dart';
-import 'today_screen.dart';
 
 /// Günü kapatma ekranı (D14): sonuç, kalanlar, alışkanlıklar, not.
 class SummaryScreen extends StatefulWidget {

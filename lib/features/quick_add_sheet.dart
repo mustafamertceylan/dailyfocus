@@ -151,7 +151,7 @@ class _QuickAddState extends State<_QuickAdd> {
             maxLength: maxTitleLength,
             textInputAction: TextInputAction.done,
             textCapitalization: TextCapitalization.sentences,
-            style: skin.text(22, color: skin.ink, weight: FontWeight.w500),
+            style: skin.text(22, color: skin.title, weight: FontWeight.w500),
             decoration: InputDecoration(
               hintText: switch (_type) {
                 ItemType.task => 'Ne yapacaksın?',

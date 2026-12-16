@@ -30,6 +30,12 @@ void main() {
         'kapak ikincil': (s.onCoverSoft, s.cover),
         'kapak koyu': (s.onCoverSoft, s.coverDeep),
         'bildirim': (s.paper, s.print),
+        'başlık / kâğıt': (s.title, s.paper),
+        'başlık / pano': (s.title, s.paperSoft),
+        'ikincil / pano': (s.printSoft, s.paperSoft),
+        'bugün / pano': (s.ink, s.paperSoft),
+        'üst alan': (s.onPlate, s.plate),
+        'ana düğme': (s.onGo, s.go),
         'kaydırma yazısı': (
           brightness == Brightness.dark ? s.print : s.ink,
           s.inkSoft,

@@ -9,7 +9,7 @@ Kişisel günlük plan uygulaması (Flutter, Türkçe, çevrimdışı). Kararlar
 - `lib/ui/`: ortak parçalar. `lib/features/`: ekranlar.
 
 ## Temalar
-Ajanda varsayılandır ve yalnız kullanıcı Ayarlar'dan değiştirir. Düğme ve sekme yerleri her temada aynıdır; renk, yazı tipi ve Bugün'ün üst kısmı değişir. Yeni tema: `AppStyle`, `Skin.resolve`, `today_screen.dart` başlığı. Onaylı taslak: `docs/tur1-ekler/taslak/uc-tema.html`.
+Üç tema var: Ajanda, Odak, Ritim. Ajanda varsayılandır ve yalnız kullanıcı Ayarlar'dan değiştirir. Düğme ve sekme yerleri her temada aynıdır; renk, yazı tipi ve Bugün'ün üst kısmı değişir. Üst kısımlar `today_headers.dart` içinde. Yeni tema: `AppStyle`, `Skin.resolve`, üst kısım, Ayarlar'daki küçük resim. Onaylı taslak: `docs/tur1-ekler/taslak/uc-tema.html`.
 
 ## Komutlar
 - `flutter analyze`, `flutter test`, `dart format lib test`

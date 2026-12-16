@@ -15,13 +15,16 @@ class RuledPage extends StatelessWidget {
   final List<Widget> children;
 
   @override
-  Widget build(BuildContext context) => CustomPaint(
-    foregroundPainter: _MarginPainter(Skin.of(context).margin),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: children,
-    ),
-  );
+  Widget build(BuildContext context) {
+    final skin = Skin.of(context);
+    return CustomPaint(
+      foregroundPainter: skin.isNotebook ? _MarginPainter(skin.margin) : null,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: children,
+      ),
+    );
+  }
 }
 
 class _MarginPainter extends CustomPainter {
@@ -51,12 +54,14 @@ class BlankLines extends StatelessWidget {
   final int count;
 
   @override
-  Widget build(BuildContext context) => Column(
-    children: [
-      for (var i = 0; i < count; i++)
-        Container(height: 50, decoration: bottomRule(context)),
-    ],
-  );
+  Widget build(BuildContext context) => Skin.of(context).isNotebook
+      ? Column(
+          children: [
+            for (var i = 0; i < count; i++)
+              Container(height: 50, decoration: bottomRule(context)),
+          ],
+        )
+      : const SizedBox(height: 32);
 }
 
 BoxDecoration bottomRule(BuildContext context, {Color? color}) => BoxDecoration(
@@ -92,7 +97,14 @@ class SectionTitle extends StatelessWidget {
               header: true,
               child: Text(
                 text,
-                style: skin.heading(16, color: color ?? skin.printSoft),
+                style: skin.heading(
+                  16,
+                  color:
+                      color ??
+                      (skin.style == AppStyle.ritim
+                          ? skin.print
+                          : skin.printSoft),
+                ),
               ),
             ),
           ),
@@ -119,22 +131,44 @@ class Highlighter extends StatelessWidget {
     curve: Curves.easeOutCubic,
     builder: (context, value, _) => CustomPaint(
       size: Size(double.infinity, height),
-      painter: _HighlighterPainter(value, Skin.of(context).mark),
+      painter: _HighlighterPainter(
+        value,
+        Skin.of(context).mark,
+        rough: Skin.of(context).isNotebook,
+      ),
     ),
   );
 }
 
 class _HighlighterPainter extends CustomPainter {
-  const _HighlighterPainter(this.progress, this.color);
+  const _HighlighterPainter(this.progress, this.color, {required this.rough});
 
   final double progress;
   final Color color;
+
+  /// Kalem izi gibi pürüzlü mü, düz şerit mi?
+  final bool rough;
 
   @override
   void paint(Canvas canvas, Size size) {
     if (progress <= 0) return;
     final w = size.width * progress;
     final h = size.height;
+    if (!rough) {
+      const corner = Radius.circular(8);
+      canvas.drawRRect(
+        RRect.fromLTRBAndCorners(
+          0,
+          0,
+          w,
+          h,
+          topRight: corner,
+          bottomRight: corner,
+        ),
+        Paint()..color = color,
+      );
+      return;
+    }
     final path = Path()
       ..moveTo(0, h * .08)
       ..lineTo(w - 9, h * .05)
@@ -150,7 +184,7 @@ class _HighlighterPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_HighlighterPainter old) =>
-      old.progress != progress || old.color != color;
+      old.progress != progress || old.color != color || old.rough != rough;
 }
 
 /// Sayfanın delikli köşesi; gün bitince kopar.
@@ -160,18 +194,20 @@ class PageCorner extends StatelessWidget {
   final bool torn;
 
   @override
-  Widget build(BuildContext context) => IgnorePointer(
-    child: TweenAnimationBuilder<double>(
-      tween: Tween(end: torn ? 1 : 0),
-      duration: MediaQuery.disableAnimationsOf(context)
-          ? Duration.zero
-          : const Duration(milliseconds: 750),
-      builder: (context, value, _) => CustomPaint(
-        size: const Size.square(46),
-        painter: _CornerPainter(value, Skin.of(context)),
-      ),
-    ),
-  );
+  Widget build(BuildContext context) => !Skin.of(context).isNotebook
+      ? const SizedBox.shrink()
+      : IgnorePointer(
+          child: TweenAnimationBuilder<double>(
+            tween: Tween(end: torn ? 1 : 0),
+            duration: MediaQuery.disableAnimationsOf(context)
+                ? Duration.zero
+                : const Duration(milliseconds: 750),
+            builder: (context, value, _) => CustomPaint(
+              size: const Size.square(46),
+              painter: _CornerPainter(value, Skin.of(context)),
+            ),
+          ),
+        );
 }
 
 class _CornerPainter extends CustomPainter {

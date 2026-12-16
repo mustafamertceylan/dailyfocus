@@ -103,7 +103,7 @@ class _NoteFieldState extends State<NoteField> with WidgetsBindingObserver {
             maxLines: null,
             keyboardType: TextInputType.multiline,
             textCapitalization: TextCapitalization.sentences,
-            style: skin.text(17, color: skin.ink, height: 1.6),
+            style: skin.text(17, color: skin.title, height: 1.6),
             decoration: InputDecoration(
               hintText: 'Bugünden ne kalsın?',
               hintStyle: skin.text(17, color: skin.printSoft, height: 1.6),

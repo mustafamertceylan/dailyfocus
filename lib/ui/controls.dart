@@ -39,6 +39,7 @@ class CheckMark extends StatelessWidget {
               ? skin.ink
               : skin.edge,
           tick: skin.ink,
+          onTick: skin.isNotebook ? null : skin.onInk,
           width: strong || late ? 3 : 1.8,
         ),
       ),
@@ -52,6 +53,7 @@ class _CheckPainter extends CustomPainter {
     required this.progress,
     required this.shape,
     required this.tick,
+    required this.onTick,
     required this.width,
   });
 
@@ -59,6 +61,9 @@ class _CheckPainter extends CustomPainter {
   final double progress;
   final Color shape;
   final Color tick;
+
+  /// Doluysa kutu boyanır, işaret bu renkle içine çizilir.
+  final Color? onTick;
   final double width;
 
   @override
@@ -74,7 +79,7 @@ class _CheckPainter extends CustomPainter {
         canvas.drawRRect(
           RRect.fromRectAndRadius(
             const Rect.fromLTWH(3, 3, 20, 20),
-            const Radius.circular(1.5),
+            Radius.circular(onTick == null ? 1.5 : 7),
           ),
           outline,
         );
@@ -93,6 +98,33 @@ class _CheckPainter extends CustomPainter {
         );
     }
     if (progress == 0) return;
+    if (onTick != null && type != ItemType.goal) {
+      final fill = Paint()..color = tick.withValues(alpha: progress);
+      type == ItemType.habit
+          ? canvas.drawCircle(const Offset(13, 13), 11, fill)
+          : canvas.drawRRect(
+              RRect.fromRectAndRadius(
+                const Rect.fromLTWH(3, 3, 20, 20),
+                const Radius.circular(7),
+              ),
+              fill,
+            );
+      final check = Path()
+        ..moveTo(8, 13.5)
+        ..lineTo(11.5, 17)
+        ..lineTo(18, 9.5);
+      final metric = check.computeMetrics().first;
+      canvas.drawPath(
+        metric.extractPath(0, metric.length * progress),
+        Paint()
+          ..color = onTick!
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2.4
+          ..strokeCap = StrokeCap.round
+          ..strokeJoin = StrokeJoin.round,
+      );
+      return;
+    }
     final mark = type == ItemType.goal
         ? (Path()
             ..moveTo(8, 9)
@@ -116,7 +148,11 @@ class _CheckPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_CheckPainter old) =>
-      old.progress != progress || old.shape != shape || old.width != width;
+      old.progress != progress ||
+      old.shape != shape ||
+      old.tick != tick ||
+      old.onTick != onTick ||
+      old.width != width;
 }
 
 /// Yan yana seçenekler.
