@@ -12,7 +12,7 @@ Kişisel günlük plan uygulaması (Flutter, Türkçe, çevrimdışı). Kararlar
 Üç tema var: Ajanda, Odak, Ritim. Ajanda varsayılandır ve yalnız kullanıcı Ayarlar'dan değiştirir. Düğme ve sekme yerleri her temada aynıdır; renk, yazı tipi ve Bugün'ün üst kısmı değişir. Üst kısımlar `today_headers.dart` içinde. Yeni tema: `AppStyle`, `Skin.resolve`, üst kısım, Ayarlar'daki küçük resim. Onaylı taslak: `docs/tur1-ekler/taslak/uc-tema.html`. Köşe biçimi ve "bugün" işareti de temaya göredir (`Skin.corner`, `Skin.spark`).
 
 ## Simge ve açılış ekranı
-Simge `drawable/ic_launcher_foreground.xml` (geçici, kullanıcı daha sonra değiştirebilir), eski Android için `mipmap-*/ic_launcher.png`. Açılışta altta "M.M.C." (`splash_signature.xml`); Android 12+ `values-v31`, eskiler `launch_background.xml` kullanır. Kaynak dosyası silinince release derlemesi "not found" derse `build/app/intermediates` silinir.
+Simge `drawable/ic_launcher_foreground.xml` ("Gün doğumu", kullanıcı seçti; diğer seçenekler `docs/tur2-ekler/simge/`), eski Android için `mipmap-*/ic_launcher.png`. Açılışta altta "M.M.C." (`splash_signature.xml`); Android 12+ `values-v31`, eskiler `launch_background.xml` kullanır. Açılış en az 1,5 saniye durur (`_splashTime`, `lib/main.dart`). Kaynak dosyası silinince release derlemesi "not found" derse `build/app/intermediates` silinir.
 
 ## Yedekleme
 `BackupService` dosyayı yazar ve geri yükler, `Backups` (lib/app) ekranın işlemlerini yapar. Dosya seçici `MainActivity.kt` içindeki `dailyfocus/backup_files` kanalıdır, yalnız Android. Geri yüklemeden önceki kayıtların son üç kopyası `onceki-kayitlar-*.sqlite` olarak saklanır. Tablo eklenince `_replaceFrom` listesine de eklenir.

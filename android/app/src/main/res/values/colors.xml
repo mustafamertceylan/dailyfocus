@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="launcher_background">#143A58</color>
+    <color name="launcher_background">#173F5F</color>
     <color name="splash_background">#F7F9F9</color>
     <color name="splash_signature">#4A565A</color>
 </resources>
