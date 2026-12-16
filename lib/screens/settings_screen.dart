@@ -3,6 +3,8 @@ import 'package:provider/provider.dart';
 import '../providers/theme_provider.dart';
 
 class SettingsScreen extends StatelessWidget {
+  const SettingsScreen({super.key});
+
   @override
   Widget build(BuildContext context) {
     final themeProvider = Provider.of<ThemeProvider>(context);
@@ -32,7 +34,7 @@ class SettingsScreen extends StatelessWidget {
               subtitle: const Text('Uygulama temasını koyu renk yapar'),
               value: themeProvider.isDarkMode,
               onChanged: (value) => themeProvider.toggleTheme(),
-              activeColor: Colors.deepPurple,
+              activeThumbColor: Colors.deepPurple,
               secondary: Icon(
                 themeProvider.isDarkMode ? Icons.dark_mode : Icons.light_mode,
                 color: themeProvider.isDarkMode ? Colors.white : Colors.deepPurple,

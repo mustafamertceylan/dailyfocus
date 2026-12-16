@@ -1,0 +1,12 @@
+targets:
+  $default:
+    builders:
+      drift_dev:
+        options:
+          generate_manager: false
+          databases:
+            app_db: lib/data/db/app_db.dart
+          sql:
+            dialect: sqlite
+            options:
+              version: "3.45"

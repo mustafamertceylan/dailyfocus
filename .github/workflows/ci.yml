@@ -1,0 +1,48 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.41.7
+          cache: true
+      - run: flutter pub get --enforce-lockfile
+
+      # Eski ekranlar Faz 2'de yeniden yazılınca kapsam bütün lib/ olacak.
+      - name: Biçim
+        run: dart format --output=none --set-exit-if-changed lib/domain lib/data test
+
+      - name: Üretilen kod güncel mi
+        run: |
+          dart run build_runner build
+          git diff --exit-code
+
+      - run: flutter analyze
+      - run: flutter test
+
+      - name: Debug APK
+        run: |
+          mkdir -p ~/.gradle
+          echo 'org.gradle.jvmargs=-Xmx4G -XX:MaxMetaspaceSize=1G' >> ~/.gradle/gradle.properties
+          flutter build apk --debug

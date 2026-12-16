@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 
 class TaskModel {
   String id;
@@ -44,9 +43,7 @@ class TaskModel {
           : null,
       'timeRange': timeRange,
       'weeklyTarget': weeklyTarget,
-      'weeklyProgress': weeklyProgress != null
-          ? weeklyProgress!.entries.map((e) => '${e.key}:${e.value}').join(',')
-          : null,
+      'weeklyProgress': weeklyProgress?.entries.map((e) => '${e.key}:${e.value}').join(','),
     };
   }
 
@@ -58,7 +55,7 @@ class TaskModel {
       for (var part in parts) {
         final kv = part.split(':');
         if (kv.length == 2) {
-          weeklyProgress![int.parse(kv[0])] = kv[1] == 'true';
+          weeklyProgress[int.parse(kv[0])] = kv[1] == 'true';
         }
       }
     }

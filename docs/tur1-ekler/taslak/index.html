@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>DailyFocus üç taslak</title>
+<meta name="claude:search" content="Üç çalışan telefon uygulaması taslağını yan yana karşılaştırma sayfası: Ajanda, Ritim ve Odak. Her taslakta iş eklenir, işaretlenir, ertelenir; hafta, notlar ve gün özeti gezilir. Açık ve koyu görünüm birlikte değişir. Yapılacaklar ve alışkanlık takibi uygulaması için tasarım seçimi.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#151515);--ink:light-dark(#171717,#f1f1f1);--mut:light-dark(#555,#b5b5b5);--line:light-dark(#d4d4d4,#3b3b3b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Instrument Sans",system-ui,sans-serif;overflow-x:clip}
+header,footer{max-width:1290px;margin:auto;padding:24px 20px}
+header{display:flex;flex-wrap:wrap;gap:12px 32px;align-items:end;justify-content:space-between}
+h1{font-size:32px;line-height:1.1;margin:0 0 6px}h2{font-size:24px;line-height:1.2;margin:0}p{margin:0;max-width:66ch}
+header p,.by{color:var(--mut)}
+.sw{display:flex;border:1px solid var(--ink);border-radius:8px;overflow:hidden;flex:none}
+button{font:600 16px "Instrument Sans",system-ui,sans-serif;color:inherit;background:none;border:0;min-height:44px;padding:0 18px;cursor:pointer}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+button:focus-visible{outline:3px solid var(--ink);outline-offset:-6px}button[aria-pressed=true]:focus-visible{outline-color:var(--bg)}
+main{display:flex;gap:24px;overflow-x:auto;scroll-snap-type:x mandatory;padding:0 20px 20px;scroll-padding:0 20px;max-width:1290px;margin:auto}
+section{flex:0 0 min(390px,calc(100vw - 56px));scroll-snap-align:start;display:flex;flex-direction:column}
+.by{margin:4px 0 14px;min-height:72px}
+iframe{width:100%;height:min(800px,86vh);min-height:600px;border:1px solid var(--line);border-radius:18px;display:block}
+dl{margin:16px 0 0}dt{font-weight:700}dd{margin:0 0 12px}
+footer{border-top:1px solid var(--line);margin-top:12px}footer h2{margin-bottom:8px}footer p+p{margin-top:12px}
+@media(min-width:1230px){main{overflow:visible}section{flex:1 1 0}}
+</style>
+</head>
+<body>
+<header><div><h1>Üç taslak, aynı gün</h1><p>Üçü de çalışıyor: işaretleyin, ekleyin, sekmeleri gezin. Kayıtlar örnektir, sayfa yenilenince başa döner.</p></div>
+<div class="sw" role="group" aria-label="Taslakların görünümü"><button id="light">Açık</button><button id="dark">Koyu</button></div></header>
+<main tabindex="0" aria-label="Taslaklar"></main>
+<footer><h2>PM önerisi: Ajanda, Ritim'in hafta sütunlarıyla</h2>
+<p>Ajanda açılır açılmaz bütün günü gösteriyor ve her gün bakmak için en sakin olanı. Hafta sekmesinde ise aynı bilgiyi iki kez veriyor: üstte gün şeridi, altta çubuklar. Ritim bu ikisini tek parçada birleştiriyor, yer açılıyor.</p>
+<p>Öneriyi beğenmezseniz birini olduğu gibi seçebilir ya da parçaları karıştırabilirsiniz.</p></footer>
+<script>{
+const list=[
+['ajanda','Ajanda','Kâğıt ajanda sayfası. Günün tamamı tek listede, bitirdikçe tarihin üstü fosforlu kalemle çiziliyor.','Bütün gün bir bakışta görünüyor. Satıra dokunup doğrudan yazılıyor.','Yazısı en yoğun olan bu. Hedefler aşağıda kalıyor. Koyu görünümde karakteri azalıyor.'],
+['ritim','Ritim','Sıradaki iş büyük, altında günün geri kalanı. Çubukların boyu önceliği gösteriyor.','Alışkanlık takibi en güçlü olan bu: geçmiş gün Bugün ekranından da işaretleniyor. Hafta görünümü çok okunaklı.','İlk ekrana az iş sığıyor. Güçlü renkler her gün bakınca yorabilir. Beşten fazla alışkanlıkta ekran uzuyor.'],
+['odak','Odak','Ekranda tek bir iş var: bitir, sonraya bırak ya da yarına al. Liste "Bütün gün" düğmesinde.','Neye başlayacağınızı düşündürmüyor. Düğmeleri en büyük olan bu.','Günün tamamı ilk bakışta görünmüyor. Birkaç işi birden işaretlemek daha yavaş. Ek kayıt türleri istediği için yapımı daha uzun.']];
+const root=document.documentElement,main=document.querySelector('main'),mq=matchMedia('(prefers-color-scheme:dark)');
+let pick=null;
+const theme=()=>pick||root.dataset.theme||(mq.matches?'dark':'light');
+main.innerHTML=list.map(([f,n,d,a,b])=>`<section><h2>${n}</h2><p class="by">${d}</p><iframe title="${n} taslağı" data-f="${f}" src="${f}.html#${theme()}"></iframe><dl><dt>Güçlü yanı</dt><dd>${a}</dd><dt>Zayıf yanı</dt><dd>${b}</dd></dl></section>`).join('');
+let now=theme();
+const paint=()=>{const t=theme();for(const b of document.querySelectorAll('.sw button'))b.setAttribute('aria-pressed',b.id===t);
+ if(t!==now){now=t;for(const f of document.querySelectorAll('iframe'))f.src=f.dataset.f+'.html#'+t}};
+for(const b of document.querySelectorAll('.sw button'))b.addEventListener('click',()=>{pick=b.id;paint()});
+const mo=new MutationObserver(paint);mo.observe(root,{attributes:true,attributeFilter:['data-theme']});mq.addEventListener('change',paint);paint();
+}</script>
+</body>
+</html>

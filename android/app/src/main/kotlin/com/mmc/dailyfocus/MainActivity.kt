@@ -1,4 +1,4 @@
-package com.example.dailyfocus
+package com.mmc.dailyfocus
 
 import io.flutter.embedding.android.FlutterActivity
 

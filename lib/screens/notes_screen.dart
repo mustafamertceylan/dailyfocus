@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import '../database/database_helper.dart';
 
 class NotesScreen extends StatefulWidget {
+  const NotesScreen({super.key});
+
   @override
-  _NotesScreenState createState() => _NotesScreenState();
+  State<NotesScreen> createState() => _NotesScreenState();
 }
 
 class _NotesScreenState extends State<NotesScreen> {
@@ -25,7 +27,7 @@ class _NotesScreenState extends State<NotesScreen> {
     try {
       _notes = await _dbHelper.getAllNotes();
     } catch (e) {
-      print('Hata: $e');
+      debugPrint('Hata: $e');
       _notes = [];
     }
 
@@ -94,10 +96,11 @@ class _NotesScreenState extends State<NotesScreen> {
                     if (contentController.text.isNotEmpty) {
                       final dateStr = '${selectedDate.year}-${selectedDate.month.toString().padLeft(2, '0')}-${selectedDate.day.toString().padLeft(2, '0')}';
                       await _dbHelper.insertNote(
-                        dateStr,
-                        contentController.text,
+                        date: dateStr,
+                        content: contentController.text,
                       );
                       await _loadNotes();
+                      if (!context.mounted) return;
                       Navigator.pop(context);
                     }
                   },
@@ -135,9 +138,11 @@ class _NotesScreenState extends State<NotesScreen> {
             onPressed: () async {
               await _dbHelper.updateNote(
                 note['id'],
+                note['title'], // Mevcut başlığı aynen koruyoruz
                 contentController.text,
               );
               await _loadNotes();
+              if (!context.mounted) return;
               Navigator.pop(context);
             },
             child: const Text('Güncelle'),
@@ -162,6 +167,7 @@ class _NotesScreenState extends State<NotesScreen> {
             onPressed: () async {
               await _dbHelper.deleteNote(id);
               await _loadNotes();
+              if (!context.mounted) return;
               Navigator.pop(context);
             },
             child: const Text('Sil', style: TextStyle(color: Colors.red)),
@@ -192,7 +198,7 @@ class _NotesScreenState extends State<NotesScreen> {
           'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'
         ];
 
-        return '${day} ${months[month - 1]} ${year}';
+        return '$day ${months[month - 1]} $year';
       }
     } catch (e) {
       return dateStr;

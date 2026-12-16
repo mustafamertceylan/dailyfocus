@@ -1,0 +1,101 @@
+-- Günler yerel takvim günüdür ('yyyy-MM-dd'), anlar UTC epoch milisaniyedir.
+
+CREATE TABLE items (
+  id           TEXT    NOT NULL PRIMARY KEY,
+  type         TEXT    NOT NULL CHECK (type IN ('task', 'habit', 'goal')),
+  title        TEXT    NOT NULL,
+  description  TEXT    NOT NULL DEFAULT '',
+  priority     INTEGER NOT NULL DEFAULT 2 CHECK (priority BETWEEN 1 AND 3),
+  is_mandatory INTEGER NOT NULL DEFAULT 0 CHECK (is_mandatory IN (0, 1)),
+  -- Görevde planlanan gün, hedefte bitiş günü.
+  due_day      TEXT    CHECK (due_day GLOB '[0-9][0-9][0-9][0-9]-[0-1][0-9]-[0-3][0-9]'),
+  start_day    TEXT    NOT NULL CHECK (start_day GLOB '[0-9][0-9][0-9][0-9]-[0-1][0-9]-[0-3][0-9]'),
+  archived_day TEXT    CHECK (archived_day GLOB '[0-9][0-9][0-9][0-9]-[0-1][0-9]-[0-3][0-9]'),
+  deleted_day  TEXT    CHECK (deleted_day GLOB '[0-9][0-9][0-9][0-9]-[0-1][0-9]-[0-3][0-9]'),
+  created_at   INTEGER NOT NULL,
+  updated_at   INTEGER NOT NULL,
+  -- Silinen kaydın metni boşaltılabilir, sayım için satırı kalır.
+  CHECK (length(title) <= 200 AND (deleted_day IS NOT NULL OR length(trim(title)) > 0)),
+  CHECK ((type = 'habit' AND due_day IS NULL AND is_mandatory = 0)
+      OR (type <> 'habit' AND due_day IS NOT NULL AND archived_day IS NULL))
+) AS ItemRow;
+CREATE INDEX idx_items_due ON items (due_day);
+
+-- Satır varsa o gün yapılmıştır. Alışkanlıkta her gün için bir, diğerlerinde tek satır.
+CREATE TABLE completions (
+  item_id      TEXT    NOT NULL REFERENCES items (id) ON DELETE CASCADE,
+  day          TEXT    NOT NULL CHECK (day GLOB '[0-9][0-9][0-9][0-9]-[0-1][0-9]-[0-3][0-9]'),
+  completed_at INTEGER NOT NULL,
+  PRIMARY KEY (item_id, day)
+) WITHOUT ROWID AS CompletionRow;
+CREATE INDEX idx_completions_day ON completions (day);
+
+-- Görev veya hedef `day` gününden `moved_to` gününe taşındı.
+CREATE TABLE item_moves (
+  item_id  TEXT NOT NULL REFERENCES items (id) ON DELETE CASCADE,
+  day      TEXT NOT NULL CHECK (day GLOB '[0-9][0-9][0-9][0-9]-[0-1][0-9]-[0-3][0-9]'),
+  kind     TEXT NOT NULL CHECK (kind IN ('missed', 'postponed')),
+  moved_to TEXT NOT NULL CHECK (moved_to > day),
+  PRIMARY KEY (item_id, day)
+) WITHOUT ROWID AS ItemMoveRow;
+CREATE INDEX idx_item_moves_day ON item_moves (day);
+
+-- Haftalık sayı, `from_week` pazartesisinden başlayarak geçerlidir.
+CREATE TABLE habit_targets (
+  habit_id      TEXT    NOT NULL REFERENCES items (id) ON DELETE CASCADE,
+  from_week     TEXT    NOT NULL CHECK (strftime('%w', from_week) = '1'),
+  weekly_target INTEGER NOT NULL CHECK (weekly_target BETWEEN 1 AND 7),
+  PRIMARY KEY (habit_id, from_week)
+) WITHOUT ROWID AS HabitTargetRow;
+
+CREATE TABLE day_notes (
+  day        TEXT    NOT NULL PRIMARY KEY CHECK (day GLOB '[0-9][0-9][0-9][0-9]-[0-1][0-9]-[0-3][0-9]'),
+  content    TEXT    NOT NULL CHECK (length(trim(content)) > 0),
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL
+) AS DayNoteRow;
+
+CREATE TRIGGER trg_completion_single_insert BEFORE INSERT ON completions
+WHEN (SELECT type FROM items WHERE id = NEW.item_id) <> 'habit'
+ AND EXISTS (SELECT 1 FROM completions WHERE item_id = NEW.item_id)
+BEGIN SELECT RAISE(ABORT, 'task/goal already completed'); END;
+
+CREATE TRIGGER trg_completion_single_update BEFORE UPDATE ON completions
+WHEN (SELECT type FROM items WHERE id = NEW.item_id) <> 'habit'
+ AND EXISTS (SELECT 1 FROM completions
+             WHERE item_id = NEW.item_id
+               AND NOT (item_id = OLD.item_id AND day = OLD.day))
+BEGIN SELECT RAISE(ABORT, 'task/goal already completed'); END;
+
+CREATE TRIGGER trg_item_type_history BEFORE UPDATE OF type ON items
+WHEN (OLD.type = 'habit') <> (NEW.type = 'habit')
+ AND (EXISTS (SELECT 1 FROM completions WHERE item_id = OLD.id)
+   OR EXISTS (SELECT 1 FROM item_moves WHERE item_id = OLD.id)
+   OR EXISTS (SELECT 1 FROM habit_targets WHERE habit_id = OLD.id))
+BEGIN SELECT RAISE(ABORT, 'item has history'); END;
+
+CREATE TRIGGER trg_item_due_locked BEFORE UPDATE OF due_day ON items
+WHEN OLD.due_day IS NOT NEW.due_day
+ AND EXISTS (SELECT 1 FROM completions WHERE item_id = OLD.id)
+BEGIN SELECT RAISE(ABORT, 'completed item date is locked'); END;
+
+CREATE TRIGGER trg_move_type BEFORE INSERT ON item_moves
+WHEN (SELECT type FROM items WHERE id = NEW.item_id) = 'habit'
+BEGIN SELECT RAISE(ABORT, 'habit cannot be moved'); END;
+
+CREATE TRIGGER trg_target_type BEFORE INSERT ON habit_targets
+WHEN (SELECT type FROM items WHERE id = NEW.habit_id) <> 'habit'
+BEGIN SELECT RAISE(ABORT, 'weekly target needs a habit'); END;
+
+-- [from, to] aralığının oranına etki edebilecek görev ve hedefler. with_open
+-- ile açık hedeflerin tümü ve günü geçmiş açık kayıtlar da gelir.
+plansInRange:
+SELECT i.**, c.day AS completed_day
+FROM items i LEFT JOIN completions c ON c.item_id = i.id
+WHERE i.type <> 'habit'
+  AND (i.deleted_day IS NULL OR i.deleted_day > :from)
+  AND (i.due_day BETWEEN :from AND :to
+    OR c.day BETWEEN :from AND :to
+    OR EXISTS (SELECT 1 FROM item_moves m
+               WHERE m.item_id = i.id AND m.day BETWEEN :from AND :to)
+    OR (:with_open AND c.day IS NULL AND (i.type = 'goal' OR i.due_day < :from)));

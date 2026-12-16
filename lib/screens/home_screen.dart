@@ -7,8 +7,10 @@ import '../models/task_model.dart';
 import '../database/database_helper.dart';
 
 class HomeScreen extends StatefulWidget {
+  const HomeScreen({super.key});
+
   @override
-  _HomeScreenState createState() => _HomeScreenState();
+  State<HomeScreen> createState() => _HomeScreenState();
 }
 
 class _HomeScreenState extends State<HomeScreen> {
@@ -214,7 +216,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                       Container(
                                         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                                         decoration: BoxDecoration(
-                                          color: ColorHelper.getTypeColor(task.type).withOpacity(0.12),
+                                          color: ColorHelper.getTypeColor(task.type).withValues(alpha: 0.12),
                                           borderRadius: BorderRadius.circular(16),
                                         ),
                                         child: Row(
@@ -282,7 +284,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                         Container(
                                           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                                           decoration: BoxDecoration(
-                                            color: ColorHelper.habitColor.withOpacity(0.1),
+                                            color: ColorHelper.habitColor.withValues(alpha: 0.1),
                                             borderRadius: BorderRadius.circular(16),
                                           ),
                                           child: Row(
@@ -302,7 +304,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                         Container(
                                           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                                           decoration: BoxDecoration(
-                                            color: Colors.orange.withOpacity(0.1),
+                                            color: Colors.orange.withValues(alpha: 0.1),
                                             borderRadius: BorderRadius.circular(16),
                                           ),
                                           child: const Row(

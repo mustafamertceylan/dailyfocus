@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("kotlin-android")
@@ -5,8 +7,16 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+// Kalıcı imza bilgisi depoya girmeyen android/key.properties dosyasından okunur.
+val keyPropertiesFile = rootProject.file("key.properties")
+val keyProperties = Properties().apply {
+    if (keyPropertiesFile.exists()) keyPropertiesFile.inputStream().use { load(it) }
+}
+val missingKeyProperties = listOf("storeFile", "storePassword", "keyAlias", "keyPassword")
+    .filter { keyProperties.getProperty(it).isNullOrBlank() }
+
 android {
-    namespace = "com.example.dailyfocus"
+    namespace = "com.mmc.dailyfocus"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
@@ -20,22 +30,48 @@ android {
     }
 
     defaultConfig {
-        // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        applicationId = "com.example.dailyfocus"
-        // You can update the following values to match your application needs.
-        // For more information, see: https://flutter.dev/to/review-gradle-config.
+        // Kalıcı kimlik: değişirse Android ayrı uygulama sayar, veriler taşınmaz.
+        applicationId = "com.mmc.dailyfocus"
         minSdk = flutter.minSdkVersion
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        manifestPlaceholders["appLabel"] = "DailyFocus"
+    }
+
+    signingConfigs {
+        if (missingKeyProperties.isEmpty()) {
+            create("release") {
+                storeFile = rootProject.file(keyProperties.getProperty("storeFile"))
+                storePassword = keyProperties.getProperty("storePassword")
+                keyAlias = keyProperties.getProperty("keyAlias")
+                keyPassword = keyProperties.getProperty("keyPassword")
+            }
+        }
     }
 
     buildTypes {
-        release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+        debug {
+            // Geliştirme sürümü, kullanılan uygulamanın yanına kurulur; verisine dokunmaz.
+            applicationIdSuffix = ".dev"
+            manifestPlaceholders["appLabel"] = "DailyFocus Dev"
         }
+        release {
+            signingConfig = signingConfigs.findByName("release")
+        }
+    }
+}
+
+// Debug anahtarına sessizce düşmek, sonradan güncellenemeyen bir kurulum üretirdi.
+gradle.taskGraph.whenReady {
+    val buildsRelease = allTasks.any {
+        it.project == project && Regex("(assemble|bundle|package|sign)Release.*").matches(it.name)
+    }
+    if (buildsRelease && missingKeyProperties.isNotEmpty()) {
+        throw GradleException(
+            "Release imzası ayarlı değil: ${keyPropertiesFile.path} içinde eksik alanlar: " +
+                "${missingKeyProperties.joinToString()}. Release, debug anahtarıyla imzalanmaz."
+        )
     }
 }
 

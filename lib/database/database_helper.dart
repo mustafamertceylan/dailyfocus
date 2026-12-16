@@ -3,6 +3,8 @@ import 'package:path_provider/path_provider.dart';
 import 'package:path/path.dart';
 import 'dart:io';
 import '../models/task_model.dart';
+// Not modelini oluşturduysan buraya import etmelisin:
+// import '../models/note_model.dart';
 
 class DatabaseHelper {
   static final DatabaseHelper _instance = DatabaseHelper._internal();
@@ -21,10 +23,8 @@ class DatabaseHelper {
     Directory documentsDirectory = await getApplicationDocumentsDirectory();
     String path = join(documentsDirectory.path, 'dailyfocus.db');
 
-    // ESKİ VERİTABANINI SİL (temiz başlangıç için)
-    if (await File(path).exists()) {
-      await File(path).delete();
-    }
+    // KRİTİK DÜZELTME: Veritabanını silen kod bloğu kaldırıldı!
+    // Böylece veriler artık kalıcı olacak.
 
     return await openDatabase(
       path,
@@ -52,7 +52,7 @@ class DatabaseHelper {
       )
     ''');
 
-    // Notlar tablosu (doğru yapı)
+    // Notes tablosu
     await db.execute('''
       CREATE TABLE notes(
         id TEXT PRIMARY KEY,
@@ -65,6 +65,11 @@ class DatabaseHelper {
     ''');
   }
 
+  // Yardımcı fonksiyon: Tarih nesnesini standart String'e çevirir (yyyy-MM-dd)
+  String _formatDate(DateTime date) {
+    return '${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
+  }
+
   // ============ GÖREVLER ============
   Future<List<TaskModel>> getTasks() async {
     final db = await database;
@@ -74,8 +79,7 @@ class DatabaseHelper {
 
   Future<List<TaskModel>> getTodayTasks() async {
     final db = await database;
-    final today = DateTime.now();
-    final todayStr = '${today.year}-${today.month.toString().padLeft(2, '0')}-${today.day.toString().padLeft(2, '0')}';
+    final todayStr = _formatDate(DateTime.now());
 
     final result = await db.query(
       'tasks',
@@ -88,7 +92,7 @@ class DatabaseHelper {
 
   Future<List<TaskModel>> getTasksByDate(DateTime date) async {
     final db = await database;
-    final dateStr = '${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
+    final dateStr = _formatDate(date);
 
     final result = await db.query(
       'tasks',
@@ -120,30 +124,37 @@ class DatabaseHelper {
   }
 
   // ============ NOTLAR ============
-  // ============ NOTLAR ============
-  Future<void> insertNote(String date, String content) async {
+
+  // DÜZELTME: insertNote artık 'title' parametresini de kabul ediyor ve kaydediyor.
+  Future<void> insertNote({required String date, String? title, required String content}) async {
     final db = await database;
     final now = DateTime.now().toIso8601String();
+
+    // Daha güvenli bir ID üretimi için milisaniye yanına rastgele bir değer eklenebilir veya UUID kullanılabilir.
+    final uniqueId = '${DateTime.now().millisecondsSinceEpoch}_${StackTrace.current.hashCode}';
 
     await db.insert(
       'notes',
       {
-        'id': DateTime.now().millisecondsSinceEpoch.toString(),
+        'id': uniqueId,
         'date': date,
+        'title': title,
         'content': content,
         'createdAt': now,
         'updatedAt': now,
       },
+      conflictAlgorithm: ConflictAlgorithm.replace,
     );
   }
 
-  Future<void> updateNote(String id, String content) async {
+  Future<void> updateNote(String id, String? title, String content) async {
     final db = await database;
     final now = DateTime.now().toIso8601String();
 
     await db.update(
       'notes',
       {
+        'title': title,
         'content': content,
         'updatedAt': now,
       },
@@ -167,7 +178,7 @@ class DatabaseHelper {
 
   Future<List<Map<String, dynamic>>> getNotesByDate(DateTime date) async {
     final db = await database;
-    final dateStr = '${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
+    final dateStr = _formatDate(date);
 
     return await db.query(
       'notes',

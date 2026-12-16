@@ -4,10 +4,10 @@ import '../models/task_model.dart';
 class DetailAddScreen extends StatefulWidget {
   final Function(TaskModel) onSave;
 
-  const DetailAddScreen({Key? key, required this.onSave}) : super(key: key);
+  const DetailAddScreen({super.key, required this.onSave});
 
   @override
-  _DetailAddScreenState createState() => _DetailAddScreenState();
+  State<DetailAddScreen> createState() => _DetailAddScreenState();
 }
 
 class _DetailAddScreenState extends State<DetailAddScreen> {
@@ -21,7 +21,7 @@ class _DetailAddScreenState extends State<DetailAddScreen> {
   DateTime? _deadline;
   String? _timeRange;
   int? _weeklyTarget;
-  Map<int, bool> _weeklyProgress = {};
+  final Map<int, bool> _weeklyProgress = {};
 
   // Saat seçimi için değişkenler
   TimeOfDay? _selectedStartTime;
@@ -81,12 +81,6 @@ class _DetailAddScreenState extends State<DetailAddScreen> {
       return null;
     }
     return null;
-  }
-
-  void _updateTimeRange(String start, String end) {
-    if (start.isNotEmpty && end.isNotEmpty) {
-      _timeRange = '$start-$end';
-    }
   }
 
   String _getMonthName(int month) {
@@ -245,9 +239,7 @@ class _DetailAddScreenState extends State<DetailAddScreen> {
 
   Widget _buildDeadlineSelector() {
     // Varsayılan olarak deadline = bugün (eğer daha önce seçilmediyse)
-    if (_deadline == null) {
-      _deadline = DateTime.now();
-    }
+    _deadline ??= DateTime.now();
 
     return GestureDetector(
       onTap: () async {
@@ -284,7 +276,7 @@ class _DetailAddScreenState extends State<DetailAddScreen> {
 
   Widget _buildWeeklyTargetSelector() {
     return DropdownButtonFormField<int>(
-      value: _weeklyTarget,
+      initialValue: _weeklyTarget,
       hint: const Text('Haftada kaç kez?'),
       decoration: _buildInputDecoration(''),
       items: List.generate(7, (index) => index + 1).map((value) {

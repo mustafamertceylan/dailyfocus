@@ -2,11 +2,12 @@ import 'package:flutter/material.dart';
 import '../database/database_helper.dart';
 import '../models/task_model.dart';
 import '../utils/color_helper.dart';
-import '../utils/date_helper.dart';
 
 class WeeklyScreen extends StatefulWidget {
+  const WeeklyScreen({super.key});
+
   @override
-  _WeeklyScreenState createState() => _WeeklyScreenState();
+  State<WeeklyScreen> createState() => _WeeklyScreenState();
 }
 
 class _WeeklyScreenState extends State<WeeklyScreen> {
@@ -15,8 +16,8 @@ class _WeeklyScreenState extends State<WeeklyScreen> {
   DateTime _currentWeekStart = DateTime.now();
   DateTime _selectedDate = DateTime.now();
 
-  List<DateTime> _weekDays = [];
-  Map<DateTime, List<TaskModel>> _tasksByDate = {};
+  final List<DateTime> _weekDays = [];
+  final Map<DateTime, List<TaskModel>> _tasksByDate = {};
   List<TaskModel> _selectedDateTasks = [];
 
   final List<String> _weekdayNames = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'];
@@ -193,8 +194,8 @@ class _WeeklyScreenState extends State<WeeklyScreen> {
                           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                           decoration: BoxDecoration(
                             color: isSelected
-                                ? Colors.white.withOpacity(0.2)
-                                : (isPast ? Colors.grey[300] : Colors.deepPurple.withOpacity(0.1)),
+                                ? Colors.white.withValues(alpha: 0.2)
+                                : (isPast ? Colors.grey[300] : Colors.deepPurple.withValues(alpha: 0.1)),
                             borderRadius: BorderRadius.circular(12),
                           ),
                           child: Text(
@@ -222,7 +223,7 @@ class _WeeklyScreenState extends State<WeeklyScreen> {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
             decoration: BoxDecoration(
-              color: Colors.deepPurple.withOpacity(0.1),
+              color: Colors.deepPurple.withValues(alpha: 0.1),
               borderRadius: BorderRadius.circular(12),
             ),
             child: Row(
